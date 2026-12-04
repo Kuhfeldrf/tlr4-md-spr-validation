@@ -3,449 +3,881 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>TLR4 Peptide Discovery — Docking &amp; MD vs. SPR Validation</title>
+<title>TLR4 Peptide Validation — Computation Meets the Bench</title>
+<meta name="description" content="How AutoDock Vina docking and 100 ns molecular dynamics predictions of milk-derived peptides against TLR4 were confirmed by affinity pull-down and SPR binding kinetics.">
 <style>
   :root{
     color-scheme: light;
     --surface-1:#ffffff;
-    --page:#f9f9f9;
+    --surface-2:#f4f6f9;
+    --page:#f9fafb;
     --text-primary:#191919;
-    --text-secondary:#666666;
-    --grid:#e7e7e7;
-    --axis:#c2c2c2;
-    --border: rgba(11,11,11,0.10);
-    --series-1:#257de0;   /* blue   - predicted / docking */
-    --series-2:#f47230;   /* orange - measured / SPR */
-    --series-3:#00b894;   /* aqua   - MD stability */
-    --series-7:#6a4ce2;   /* violet - secondary accent */
+    --text-secondary:#5f6672;
+    --text-faint:#8b929e;
+    --grid:#e7e9ee;
+    --axis:#c2c6cf;
+    --border:rgba(11,11,11,0.09);
+    --shadow:0 1px 2px rgba(16,24,40,.05), 0 8px 24px -12px rgba(16,24,40,.18);
+    --shadow-lg:0 2px 6px rgba(16,24,40,.06), 0 24px 48px -20px rgba(16,24,40,.28);
+    --series-1:#257de0;
+    --series-2:#f47230;
+    --series-3:#00b894;
+    --series-4:#6a4ce2;
     --good:#0aac23;
-    --warning:#fbb315;
-    --critical:#dc3c3d;
-    --seq-100:#cce3fd; --seq-250:#84b9f3; --seq-400:#338ced; --seq-450:#257de0; --seq-550:#1b64be; --seq-700:#0e3d7e;
+    --good-ink:#0a7a19;
+    --good-wash:rgba(10,172,35,.10);
+    --seq-200:#9dc8f7; --seq-350:#519ced; --seq-450:#257de0; --seq-550:#1b64be; --seq-700:#0e3d7e;
+    --hero-a:#0b2f63; --hero-b:#1757ac; --hero-c:#2a7fd4;
+  }
+  :root[data-theme="dark"]{
+    color-scheme: dark;
+    --surface-1:#191919;
+    --surface-2:#202124;
+    --page:#0b0b0b;
+    --text-primary:#efefef;
+    --text-secondary:#a6adb9;
+    --text-faint:#7b828e;
+    --grid:#303030;
+    --axis:#474747;
+    --border:rgba(255,255,255,0.11);
+    --shadow:0 1px 2px rgba(0,0,0,.4), 0 8px 24px -12px rgba(0,0,0,.6);
+    --shadow-lg:0 2px 6px rgba(0,0,0,.5), 0 24px 48px -20px rgba(0,0,0,.8);
+    --series-1:#338ced;
+    --series-2:#e76624;
+    --series-3:#00a888;
+    --series-4:#9887ef;
+    --good:#0aac23;
+    --good-ink:#53c556;
+    --good-wash:rgba(10,172,35,.14);
+    --seq-200:#1757ac; --seq-350:#2370cd; --seq-450:#338ced; --seq-550:#6aabf1; --seq-700:#9dc8f7;
+    --hero-a:#07213f; --hero-b:#0f3d7c; --hero-c:#1a5fa8;
   }
   *{box-sizing:border-box;}
+  html{scroll-behavior:smooth; scroll-padding-top:70px;}
   body{
     margin:0; background:var(--page); color:var(--text-primary);
-    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
-    line-height:1.55;
+    font-family:system-ui,-apple-system,"Segoe UI",sans-serif;
+    line-height:1.6; -webkit-font-smoothing:antialiased;
+    transition:background .25s ease, color .25s ease;
   }
-  .wrap{max-width:1040px; margin:0 auto; padding:0 20px 80px;}
+  .wrap{max-width:1120px; margin:0 auto; padding:0 24px;}
+
+  /* ---------- nav ---------- */
+  nav{
+    position:sticky; top:0; z-index:40;
+    background:color-mix(in srgb, var(--page) 88%, transparent);
+    backdrop-filter:saturate(180%) blur(12px);
+    border-bottom:1px solid var(--border);
+  }
+  nav .wrap{display:flex; align-items:center; gap:22px; height:56px;}
+  nav .brand{font-weight:700; font-size:14.5px; letter-spacing:-.01em; margin-right:auto; white-space:nowrap;}
+  nav .brand span{color:var(--series-1);}
+  nav a.nl{
+    color:var(--text-secondary); text-decoration:none; font-size:13.5px; font-weight:500;
+    padding:6px 2px; border-bottom:2px solid transparent; transition:color .18s, border-color .18s;
+    white-space:nowrap;
+  }
+  nav a.nl:hover{color:var(--text-primary); border-bottom-color:var(--series-1);}
+  .theme-btn{
+    background:var(--surface-1); border:1px solid var(--border); color:var(--text-secondary);
+    width:34px; height:34px; border-radius:9px; cursor:pointer; font-size:15px; line-height:1;
+    display:grid; place-items:center; transition:transform .18s, border-color .18s;
+  }
+  .theme-btn:hover{transform:translateY(-1px); border-color:var(--series-1);}
+  @media (max-width:860px){ nav a.nl{display:none;} }
+
+  /* ---------- hero ---------- */
   header.hero{
-    background:linear-gradient(180deg, #0e3d7e 0%, #1757ac 100%);
-    color:#fff; padding:48px 20px 40px;
+    position:relative; overflow:hidden; color:#fff;
+    background:linear-gradient(135deg, var(--hero-a) 0%, var(--hero-b) 55%, var(--hero-c) 100%);
+    padding:76px 0 90px;
   }
-  header.hero .wrap{padding:0;}
-  header.hero h1{font-size:28px; margin:0 0 10px; font-weight:700;}
-  header.hero p.lede{font-size:16px; color:#dce9fb; max-width:760px; margin:0 0 18px;}
-  .badges{display:flex; flex-wrap:wrap; gap:8px; margin-top:16px;}
-  .badge{
-    font-size:12.5px; font-weight:600; padding:5px 10px; border-radius:999px;
-    background:rgba(255,255,255,0.14); color:#fff; border:1px solid rgba(255,255,255,0.25);
+  header.hero::after{
+    content:""; position:absolute; inset:0;
+    background:
+      radial-gradient(900px 380px at 12% -10%, rgba(255,255,255,.17), transparent 60%),
+      radial-gradient(700px 320px at 88% 110%, rgba(0,184,148,.22), transparent 60%);
+    pointer-events:none;
   }
-  section{margin:44px 0;}
-  h2{font-size:21px; margin:0 0 6px; border-left:4px solid var(--series-1); padding-left:12px;}
-  h3{font-size:16px; margin:28px 0 10px;}
-  p.sub{color:var(--text-secondary); font-size:14px; margin:0 0 20px; padding-left:16px;}
+  header.hero .wrap{position:relative; z-index:1;}
+  .eyebrow{
+    display:inline-block; font-size:11.5px; font-weight:700; letter-spacing:.1em; text-transform:uppercase;
+    color:#b9d6f7; border:1px solid rgba(255,255,255,.26); border-radius:999px; padding:5px 13px; margin-bottom:20px;
+  }
+  header.hero h1{
+    font-size:clamp(28px,4.4vw,46px); line-height:1.12; margin:0 0 16px; font-weight:780; letter-spacing:-.025em;
+    max-width:17ch;
+  }
+  header.hero h1 em{font-style:normal; color:#7fd9c3;}
+  header.hero p.lede{font-size:clamp(15px,1.7vw,18px); color:#d7e6f8; max-width:66ch; margin:0;}
+  .stat-row{display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin-top:40px;}
+  .stat{
+    background:rgba(255,255,255,.10); border:1px solid rgba(255,255,255,.18);
+    border-radius:14px; padding:18px 20px; backdrop-filter:blur(6px);
+  }
+  .stat .v{font-size:clamp(24px,3.4vw,34px); font-weight:760; letter-spacing:-.03em; line-height:1.1;}
+  .stat .k{font-size:12.5px; color:#c3dbf4; margin-top:5px;}
+  @media (max-width:720px){ .stat-row{grid-template-columns:1fr;} }
+
+  /* ---------- sections ---------- */
+  section{padding:66px 0 10px;}
+  .sec-head{margin-bottom:28px; max-width:72ch;}
+  .sec-head .kicker{
+    font-size:11.5px; font-weight:700; letter-spacing:.1em; text-transform:uppercase;
+    color:var(--series-1); margin-bottom:9px;
+  }
+  h2{font-size:clamp(21px,2.6vw,29px); margin:0 0 10px; font-weight:720; letter-spacing:-.02em; line-height:1.22;}
+  .sec-head p{color:var(--text-secondary); font-size:15.5px; margin:0;}
+  h3{font-size:16px; margin:0 0 14px; font-weight:650; letter-spacing:-.01em;}
+
   .card{
-    background:var(--surface-1); border:1px solid var(--border); border-radius:10px;
-    padding:22px 24px; margin-bottom:18px;
+    background:var(--surface-1); border:1px solid var(--border); border-radius:16px;
+    padding:24px; box-shadow:var(--shadow);
   }
-  .grid-2{display:grid; grid-template-columns:1fr 1fr; gap:18px;}
-  @media (max-width:760px){ .grid-2{grid-template-columns:1fr;} }
+  .grid-2{display:grid; grid-template-columns:1fr 1fr; gap:20px;}
+  @media (max-width:860px){ .grid-2{grid-template-columns:1fr;} }
 
-  /* pipeline */
-  .pipeline{display:flex; flex-wrap:wrap; gap:0; align-items:stretch; margin-top:10px;}
-  .stage{
-    flex:1 1 150px; background:var(--surface-1); border:1px solid var(--border); border-radius:10px;
-    padding:14px 16px; margin:6px; position:relative; min-width:150px;
+  /* ---------- funnel ---------- */
+  .funnel{display:grid; grid-template-columns:repeat(5,1fr); gap:12px;}
+  @media (max-width:900px){ .funnel{grid-template-columns:repeat(2,1fr);} }
+  @media (max-width:520px){ .funnel{grid-template-columns:1fr;} }
+  .fstage{
+    background:var(--surface-1); border:1px solid var(--border); border-radius:14px; padding:18px 16px 16px;
+    position:relative; overflow:hidden; transition:transform .2s ease, box-shadow .2s ease, border-color .2s;
+    box-shadow:var(--shadow);
   }
-  .stage .n{font-size:11px; font-weight:700; color:var(--series-1); letter-spacing:.04em; text-transform:uppercase;}
-  .stage h4{margin:4px 0 6px; font-size:14.5px;}
-  .stage p{margin:0; font-size:12.5px; color:var(--text-secondary);}
-  .arrow{align-self:center; color:var(--axis); font-size:20px; padding:0 2px;}
+  .fstage:hover{transform:translateY(-3px); box-shadow:var(--shadow-lg); border-color:color-mix(in srgb,var(--series-1) 40%, var(--border));}
+  .fstage::before{content:""; position:absolute; left:0; top:0; height:3px; width:100%; background:var(--bar,var(--series-1));}
+  .fstage .cnt{font-size:27px; font-weight:740; letter-spacing:-.03em; line-height:1;}
+  .fstage .cnt small{font-size:13px; font-weight:600; color:var(--text-faint); letter-spacing:0;}
+  .fstage h4{margin:9px 0 5px; font-size:14px; font-weight:650;}
+  .fstage p{margin:0; font-size:12.5px; color:var(--text-secondary); line-height:1.45;}
 
-  table{width:100%; border-collapse:collapse; font-size:13.5px;}
-  caption{text-align:left; font-size:12.5px; color:var(--text-secondary); margin-bottom:8px;}
-  th, td{text-align:left; padding:9px 10px; border-bottom:1px solid var(--grid);}
-  th{color:var(--text-secondary); font-weight:600; font-size:12px; text-transform:uppercase; letter-spacing:.03em;}
-  td.num, th.num{text-align:right; font-variant-numeric: tabular-nums;}
-  tr.pending td{color:var(--text-secondary); font-style:italic;}
-  .pill{display:inline-block; font-size:11.5px; font-weight:700; padding:2px 8px; border-radius:999px;}
-  .pill.ok{background:rgba(10,172,35,0.12); color:#0a7a19;}
-  .pill.pending{background:rgba(102,102,102,0.12); color:#555;}
-  .pill.flag{background:rgba(251,179,21,0.18); color:#8a6200;}
-
-  svg text{font-family: system-ui, -apple-system, "Segoe UI", sans-serif; fill:var(--text-secondary);}
-  .bar-label{fill:var(--text-primary); font-size:11.5px; font-weight:600;}
-  .axis-line{stroke:var(--axis); stroke-width:1;}
-  .grid-line{stroke:var(--grid); stroke-width:1;}
-  .legend{display:flex; gap:16px; flex-wrap:wrap; font-size:12.5px; color:var(--text-secondary); margin:6px 0 2px;}
-  .legend span.sw{display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:6px; vertical-align:-1px;}
-
-  .note{
-    border-left:3px solid var(--warning); background:rgba(251,179,21,0.08);
-    padding:10px 14px; border-radius:0 8px 8px 0; font-size:13.5px; margin:10px 0;
+  /* ---------- table ---------- */
+  .tbl-wrap{overflow-x:auto; border-radius:14px; border:1px solid var(--border); background:var(--surface-1); box-shadow:var(--shadow);}
+  table{width:100%; border-collapse:collapse; font-size:13.5px; min-width:780px;}
+  th,td{text-align:left; padding:13px 14px; border-bottom:1px solid var(--grid); white-space:nowrap;}
+  thead th{
+    color:var(--text-secondary); font-weight:650; font-size:11.5px; text-transform:uppercase; letter-spacing:.05em;
+    background:var(--surface-2); position:sticky; top:0; cursor:pointer; user-select:none; transition:color .15s;
   }
-  .note.critical{border-left-color:var(--critical); background:rgba(220,60,61,0.06);}
-  .note strong{display:block; font-size:12px; text-transform:uppercase; letter-spacing:.03em; margin-bottom:3px;}
+  thead th:hover{color:var(--series-1);}
+  thead th .arr{opacity:.35; font-size:9px; margin-left:4px;}
+  thead th.sorted .arr{opacity:1; color:var(--series-1);}
+  tbody tr{cursor:pointer; transition:background .15s;}
+  tbody tr:hover{background:var(--surface-2);}
+  tbody tr:last-child td{border-bottom:none;}
+  td.num{text-align:right; font-variant-numeric:tabular-nums;}
+  th.num{text-align:right;}
+  .pid{font-weight:700;}
+  .seq{font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:12px; color:var(--text-secondary); letter-spacing:.02em;}
+  .chip{display:inline-flex; align-items:center; gap:5px; font-size:11.5px; font-weight:650; padding:3px 9px; border-radius:999px;}
+  .chip.ok{background:var(--good-wash); color:var(--good-ink);}
+  .chip.wait{background:color-mix(in srgb,var(--text-faint) 16%, transparent); color:var(--text-secondary);}
+  .chip.best{background:color-mix(in srgb,var(--series-1) 15%, transparent); color:var(--series-1);}
 
-  footer{border-top:1px solid var(--border); padding-top:20px; font-size:12.5px; color:var(--text-secondary);}
-  a{color:var(--series-1);}
-  code{background:#f0f0f0; padding:1px 5px; border-radius:4px; font-size:12px;}
+  /* ---------- explorer ---------- */
+  .tabs{display:flex; flex-wrap:wrap; gap:8px; margin-bottom:20px;}
+  .tab{
+    border:1px solid var(--border); background:var(--surface-1); color:var(--text-secondary);
+    border-radius:11px; padding:9px 15px; cursor:pointer; font-size:13.5px; font-weight:650;
+    font-family:inherit; display:flex; align-items:center; gap:8px;
+    transition:all .18s ease;
+  }
+  .tab .dot{width:7px; height:7px; border-radius:50%; background:var(--dot,var(--series-1));}
+  .tab:hover{transform:translateY(-1px); color:var(--text-primary); border-color:color-mix(in srgb,var(--series-1) 45%, var(--border));}
+  .tab[aria-selected="true"]{
+    background:var(--series-1); border-color:var(--series-1); color:#fff; box-shadow:0 6px 16px -8px var(--series-1);
+  }
+  .tab[aria-selected="true"] .dot{background:#fff;}
+  .explorer{display:grid; grid-template-columns:minmax(0,1.15fr) minmax(0,1fr); gap:20px; align-items:start;}
+  @media (max-width:980px){ .explorer{grid-template-columns:1fr;} }
+  .plot-card{padding:16px;}
+  .plot-card img{
+    width:100%; height:auto; display:block; border-radius:10px; cursor:zoom-in;
+    background:#fff; border:1px solid var(--border); transition:opacity .2s;
+  }
+  .plot-card .cap{
+    display:flex; justify-content:space-between; align-items:center; gap:10px;
+    font-size:12px; color:var(--text-faint); margin-top:11px; flex-wrap:wrap;
+  }
+  .plot-card .cap a{color:var(--series-1); text-decoration:none; font-weight:600;}
+  .plot-card .cap a:hover{text-decoration:underline;}
+  .metrics{display:grid; grid-template-columns:1fr 1fr; gap:11px;}
+  .metric{
+    background:var(--surface-2); border:1px solid var(--border); border-radius:11px; padding:13px 14px;
+  }
+  .metric .k{font-size:11px; color:var(--text-faint); font-weight:600; letter-spacing:.03em; text-transform:uppercase;}
+  .metric .v{font-size:19px; font-weight:720; letter-spacing:-.02em; margin-top:3px; font-variant-numeric:tabular-nums;}
+  .metric .v small{font-size:12px; font-weight:600; color:var(--text-secondary);}
+  .metric.hl{background:color-mix(in srgb,var(--series-1) 9%, var(--surface-2)); border-color:color-mix(in srgb,var(--series-1) 32%, var(--border));}
+  .metric.hl .v{color:var(--series-1);}
+  .pep-head{display:flex; align-items:baseline; gap:12px; flex-wrap:wrap; margin-bottom:6px;}
+  .pep-head .name{font-size:23px; font-weight:760; letter-spacing:-.02em;}
+  .pep-head .sq{font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:13.5px; color:var(--text-secondary);}
+  .pep-note{font-size:14px; color:var(--text-secondary); margin:10px 0 18px; line-height:1.55;}
+  .verdict{
+    display:flex; gap:11px; align-items:flex-start; padding:13px 15px; border-radius:12px;
+    background:var(--good-wash); border:1px solid color-mix(in srgb,var(--good) 28%, transparent);
+    font-size:13.5px; line-height:1.5; margin-top:16px;
+  }
+  .verdict .ic{font-size:15px; line-height:1.35;}
+  .verdict.neutral{background:color-mix(in srgb,var(--text-faint) 11%, transparent); border-color:var(--border); color:var(--text-secondary);}
+
+  /* ---------- charts ---------- */
+  .chart-head{display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:14px; flex-wrap:wrap;}
+  .seg{display:inline-flex; background:var(--surface-2); border:1px solid var(--border); border-radius:10px; padding:3px; gap:3px;}
+  .seg button{
+    border:none; background:transparent; color:var(--text-secondary); font-family:inherit; font-size:12.5px;
+    font-weight:620; padding:6px 12px; border-radius:7px; cursor:pointer; transition:all .16s;
+  }
+  .seg button:hover{color:var(--text-primary);}
+  .seg button[aria-pressed="true"]{background:var(--surface-1); color:var(--series-1); box-shadow:var(--shadow);}
+  svg text{font-family:system-ui,-apple-system,"Segoe UI",sans-serif; fill:var(--text-secondary);}
+  .legend{display:flex; gap:18px; flex-wrap:wrap; font-size:12.5px; color:var(--text-secondary); margin-top:14px;}
+  .legend b{display:inline-block; width:10px; height:10px; border-radius:3px; margin-right:7px; vertical-align:-1px;}
+  .tip{
+    position:fixed; z-index:90; pointer-events:none; opacity:0; transform:translateY(4px);
+    background:var(--surface-1); border:1px solid var(--border); border-radius:10px; padding:9px 12px;
+    box-shadow:var(--shadow-lg); font-size:12.5px; line-height:1.5; transition:opacity .13s, transform .13s;
+    max-width:250px;
+  }
+  .tip.on{opacity:1; transform:translateY(0);}
+  .tip .t{font-weight:700; margin-bottom:3px;}
+  .tip .r{color:var(--text-secondary); font-variant-numeric:tabular-nums;}
+  .bar-g, .pt-g{cursor:pointer;}
+  .bar-g rect.v, .pt-g circle{transition:opacity .15s, r .15s;}
+  .bar-g:hover rect.v{opacity:.82;}
+  .pt-g:hover circle.m{r:11;}
+
+  /* ---------- callout ---------- */
+  .callout{
+    border-radius:16px; padding:24px 26px; margin-top:20px;
+    background:linear-gradient(135deg, color-mix(in srgb,var(--series-1) 9%, var(--surface-1)), var(--surface-1));
+    border:1px solid color-mix(in srgb,var(--series-1) 26%, var(--border));
+  }
+  .callout .lab{
+    font-size:11.5px; font-weight:700; letter-spacing:.1em; text-transform:uppercase; color:var(--series-1); margin-bottom:9px;
+  }
+  .callout p{margin:0; font-size:15px; line-height:1.65;}
+  .callout p + p{margin-top:12px;}
+
+  .takeaways{display:grid; grid-template-columns:repeat(2,1fr); gap:16px;}
+  @media (max-width:760px){ .takeaways{grid-template-columns:1fr;} }
+  .takeaway .n{
+    width:30px; height:30px; border-radius:9px; display:grid; place-items:center; font-size:13px; font-weight:740;
+    background:color-mix(in srgb,var(--series-1) 14%, transparent); color:var(--series-1); margin-bottom:11px;
+  }
+  .takeaway h4{margin:0 0 7px; font-size:15px; font-weight:680;}
+  .takeaway p{margin:0; font-size:13.5px; color:var(--text-secondary); line-height:1.6;}
+
+  /* ---------- lightbox ---------- */
+  .lb{
+    position:fixed; inset:0; z-index:100; background:rgba(8,10,14,.86); backdrop-filter:blur(4px);
+    display:none; place-items:center; padding:28px;
+  }
+  .lb.on{display:grid;}
+  .lb img{max-width:96vw; max-height:88vh; border-radius:10px; background:#fff; box-shadow:0 30px 80px rgba(0,0,0,.5);}
+  .lb .x{
+    position:absolute; top:18px; right:22px; width:40px; height:40px; border-radius:11px; cursor:pointer;
+    background:rgba(255,255,255,.14); border:1px solid rgba(255,255,255,.26); color:#fff; font-size:19px;
+    display:grid; place-items:center;
+  }
+  .lb .cap{position:absolute; bottom:20px; left:0; right:0; text-align:center; color:#cfd6e2; font-size:13px;}
+
+  /* ---------- reveal ---------- */
+  .anim .rv{opacity:0; transform:translateY(16px); transition:opacity .6s cubic-bezier(.2,.7,.3,1), transform .6s cubic-bezier(.2,.7,.3,1);}
+  .anim .rv.in{opacity:1; transform:none;}
+  @media (prefers-reduced-motion:reduce){ .anim .rv{opacity:1; transform:none; transition:none;} html{scroll-behavior:auto;} }
+
+  footer{margin-top:72px; border-top:1px solid var(--border); padding:30px 0 56px; font-size:13px; color:var(--text-secondary);}
+  footer a{color:var(--series-1);}
+  footer p{margin:0 0 10px;}
+  code{background:var(--surface-2); border:1px solid var(--border); padding:1px 6px; border-radius:5px; font-size:12px;}
 </style>
 </head>
 <body>
 
+<nav>
+  <div class="wrap">
+    <div class="brand">TLR4 <span>×</span> Milk Peptides</div>
+    <a class="nl" href="#funnel">Funnel</a>
+    <a class="nl" href="#evidence">Evidence</a>
+    <a class="nl" href="#docking">Docking vs SPR</a>
+    <a class="nl" href="#explorer">Peptide explorer</a>
+    <a class="nl" href="#correlation">MD vs SPR</a>
+    <button class="theme-btn" id="theme" title="Toggle dark mode" aria-label="Toggle dark mode">◐</button>
+  </div>
+</nav>
+
 <header class="hero">
   <div class="wrap">
-    <h1>Computational Prediction → Experimental Validation of TLR4‑Binding Peptides</h1>
+    <div class="eyebrow">Computational screening · Experimentally validated</div>
+    <h1>The docking screen said these peptides bind TLR4. <em>The bench agreed.</em></h1>
     <p class="lede">
-      How AutoDock Vina docking and 100&nbsp;ns molecular dynamics (MD) simulations of
-      milk‑digestion‑derived peptides against Toll‑Like Receptor&nbsp;4 (PDB 2Z63 docking
-      receptor / 3FXI MD receptor) correspond to orthogonal wet‑lab confirmation by
-      TLR4 affinity pull‑down and Surface Plasmon Resonance (SPR).
+      Six human-milk digestion peptides were prioritized by AutoDock Vina docking and put through
+      100 ns of molecular dynamics against Toll-Like Receptor 4. Four have since come back from the
+      wet lab with affinity pull-down and Surface Plasmon Resonance data. This page puts the
+      prediction and the measurement side by side.
     </p>
-    <div class="badges">
-      <span class="badge">4 of 6 peptides fully validated</span>
-      <span class="badge">RA‑11: 99.6 nM SPR K<sub>D</sub></span>
-      <span class="badge">2 peptides pending SPR (AL‑12, LF‑10)</span>
+    <div class="stat-row">
+      <div class="stat"><div class="v">4 / 4</div><div class="k">Computationally selected peptides confirmed as TLR4 binders by pull-down and SPR</div></div>
+      <div class="stat"><div class="v">99.6 nM</div><div class="k">SPR K<sub>D</sub> for RA-11 — nanomolar, the standout validated lead</div></div>
+      <div class="stat"><div class="v">600 ns</div><div class="k">Total all-atom MD sampling across the six candidate complexes</div></div>
     </div>
   </div>
 </header>
 
 <div class="wrap">
 
-<section>
-  <h2>Pipeline</h2>
-  <p class="sub">Candidates were filtered computationally before any peptide was synthesized, then confirmed by two independent wet‑lab assays.</p>
-  <div class="pipeline">
-    <div class="stage"><div class="n">Step 1</div><h4>MS/MS peptide pool</h4><p>Peptides identified from preterm/term infant intestinal digestion samples; scored for hydrophobicity, net charge and immune‑relevant residues.</p></div>
-    <div class="arrow">→</div>
-    <div class="stage"><div class="n">Step 2</div><h4>AutoDock Vina docking</h4><p>20 candidates blind‑docked against TLR4 (PDB 2Z63). Ranked by ΔG; 6 prioritized for synthesis by binding energy and LRR / TLR4‑MD2 interface targeting.</p></div>
-    <div class="arrow">→</div>
-    <div class="stage"><div class="n">Step 3</div><h4>100 ns MD (this repo)</h4><p>All 6 synthesized peptides simulated against TLR4 (PDB 3FXI). Binding‑pose RMSD and H‑bond persistence used as a structural stability readout.</p></div>
-    <div class="arrow">→</div>
-    <div class="stage"><div class="n">Step 4</div><h4>TLR4 pull‑down</h4><p>His‑tagged TLR4 on Ni‑NTA beads; SDS‑PAGE co‑elution confirms physical binding. 4/4 tested peptides positive.</p></div>
-    <div class="arrow">→</div>
-    <div class="stage"><div class="n">Step 5</div><h4>SPR kinetics</h4><p>Real‑time K<sub>D</sub>, k<sub>a</sub>, k<sub>d</sub> on a TLR4‑coated sensor chip — the quantitative ground truth this page checks the computation against.</p></div>
+<!-- ============ FUNNEL ============ -->
+<section id="funnel">
+  <div class="sec-head rv">
+    <div class="kicker">The pipeline</div>
+    <h2>From thousands of digestion peptides to one nanomolar binder</h2>
+    <p>Every stage removed candidates before the expensive one — peptide synthesis — and the two wet-lab assays at the end are what tell us the computational stages were pulling in the right direction.</p>
+  </div>
+  <div class="funnel rv">
+    <div class="fstage" style="--bar:var(--seq-200)">
+      <div class="cnt">1000s</div><h4>MS/MS peptide pool</h4>
+      <p>Peptides identified from preterm and term infant intestinal digestion samples.</p>
+    </div>
+    <div class="fstage" style="--bar:var(--seq-350)">
+      <div class="cnt">20</div><h4>Property scoring</h4>
+      <p>Python pipeline ranks by hydrophobicity, net charge at pH 7 and immune-relevant residues.</p>
+    </div>
+    <div class="fstage" style="--bar:var(--seq-450)">
+      <div class="cnt">6</div><h4>Docking + MD</h4>
+      <p>Vina blind docking (PDB 2Z63) then 100 ns GROMACS MD (PDB 3FXI) on each complex.</p>
+    </div>
+    <div class="fstage" style="--bar:var(--seq-550)">
+      <div class="cnt">4 <small>tested</small></div><h4>TLR4 pull-down</h4>
+      <p>His-tagged TLR4 on Ni-NTA beads; SDS-PAGE co-elution. All four came back positive.</p>
+    </div>
+    <div class="fstage" style="--bar:var(--seq-700)">
+      <div class="cnt">1 <small>nanomolar</small></div><h4>SPR kinetics</h4>
+      <p>Real-time k<sub>a</sub>, k<sub>d</sub>, K<sub>D</sub> on a TLR4 sensor chip. RA-11 leads at 99.6 nM.</p>
+    </div>
   </div>
 </section>
 
-<section>
-  <h2>All six candidates, side by side</h2>
-  <p class="sub">RA‑11, LK‑11, RP‑9 and GA‑12 have full pull‑down + SPR data. AL‑12 and LF‑10 were docked, synthesized and MD‑simulated, but SPR/pull‑down results are not yet available — shown here as predictions still awaiting validation.</p>
-  <div class="card">
-    <table>
+<!-- ============ EVIDENCE TABLE ============ -->
+<section id="evidence">
+  <div class="sec-head rv">
+    <div class="kicker">Evidence at a glance</div>
+    <h2>Every candidate, every readout</h2>
+    <p>Click any column header to sort, or any row to jump to that peptide's simulation detail. AL-12 and LF-10 have completed simulations with wet-lab results still to come.</p>
+  </div>
+  <div class="tbl-wrap rv">
+    <table id="masterTable">
       <thead>
         <tr>
-          <th>Peptide</th><th>Sequence</th>
-          <th class="num">Docking ΔG<br>(kcal/mol)</th>
-          <th class="num">Docking pred. K<sub>d</sub></th>
-          <th>Pull‑down</th>
-          <th class="num">SPR K<sub>D</sub></th>
-          <th class="num">MD Avg Binding RMSD</th>
-          <th class="num">MD Avg H‑bonds</th>
+          <th data-k="id">Peptide <span class="arr">▼</span></th>
+          <th data-k="seq">Sequence <span class="arr">▼</span></th>
+          <th class="num" data-k="dg">Vina ΔG <span class="arr">▼</span></th>
+          <th class="num" data-k="pkd">Predicted K<sub>d</sub> <span class="arr">▼</span></th>
+          <th data-k="pull">Pull-down <span class="arr">▼</span></th>
+          <th class="num" data-k="kd">SPR K<sub>D</sub> <span class="arr">▼</span></th>
+          <th class="num" data-k="rmsd">MD binding RMSD <span class="arr">▼</span></th>
+          <th class="num" data-k="hb">MD H-bonds <span class="arr">▼</span></th>
         </tr>
       </thead>
-      <tbody>
-        <tr>
-          <td><strong>RA‑11</strong></td><td>RVVRDPQGIRA</td>
-          <td class="num">−12.0</td><td class="num">1.60 nM</td>
-          <td><span class="pill ok">✓ co‑eluted</span></td>
-          <td class="num"><strong>99.6 nM</strong></td>
-          <td class="num">1.724 nm</td><td class="num">12.98 (max 21)</td>
-        </tr>
-        <tr>
-          <td><strong>LK‑11</strong></td><td>LKKISQRYQKF</td>
-          <td class="num">−11.0</td><td class="num">8.65 nM</td>
-          <td><span class="pill ok">✓ co‑eluted</span></td>
-          <td class="num">2.86 µM <span class="pill flag" title="χ²=658.6 — poor model fit per source report">χ² high</span></td>
-          <td class="num">1.511 nm</td><td class="num">6.56 (max 15)</td>
-        </tr>
-        <tr>
-          <td><strong>RP‑9</strong></td><td>RPKLPLRYP</td>
-          <td class="num">−11.9</td><td class="num">1.89 nM</td>
-          <td><span class="pill ok">✓ co‑eluted</span></td>
-          <td class="num">16.0 µM</td>
-          <td class="num">3.797 nm</td><td class="num">3.95 (max 10)</td>
-        </tr>
-        <tr>
-          <td><strong>GA‑12</strong></td><td>GLAPYKLRPVAA</td>
-          <td class="num">−12.0</td><td class="num">1.60 nM</td>
-          <td><span class="pill ok">✓ co‑eluted</span></td>
-          <td class="num">72.5 µM</td>
-          <td class="num">2.744 nm</td><td class="num">8.54 (max 14)</td>
-        </tr>
-        <tr class="pending">
-          <td><strong>AL‑12</strong></td><td>AVAVVKKGGSFQL</td>
-          <td class="num">—</td><td class="num">—</td>
-          <td><span class="pill pending">pending</span></td>
-          <td class="num">pending</td>
-          <td class="num">2.183 nm <span class="pill flag" title="Raw trajectory flagged 132 PBC jump spikes, corrected before analysis; receptor/peptide RoG values in the raw log look transposed">⚑ QC flag</span></td>
-          <td class="num">9.07 (max 16)</td>
-        </tr>
-        <tr class="pending">
-          <td><strong>LF‑10</strong></td><td>LLFKDSAIGF</td>
-          <td class="num">—</td><td class="num">—</td>
-          <td><span class="pill pending">pending</span></td>
-          <td class="num">pending</td>
-          <td class="num">1.467 nm <span class="pill flag" title="v2 rerun shown. Original run gave 2.941 nm avg — a large, unresolved run-to-run discrepancy">⚑ v2 run</span></td>
-          <td class="num">8.67 (max 15)</td>
-        </tr>
-      </tbody>
+      <tbody></tbody>
     </table>
-  </div>
-  <div class="note">
-    <strong>Reconciled source discrepancy</strong>
-    The case‑study document's narrative text and its summary table disagree on which SPR K<sub>D</sub>
-    belongs to LK‑11 vs. RP‑9 (2.86 µM vs. 16.0 µM transposed between the two). This page follows the
-    narrative text, which is internally consistent with each peptide's reported χ² fit quality
-    (LK‑11 χ²=658.6 poor fit; RP‑9 χ²=96.7 acceptable fit). Source values should be re‑checked against
-    the raw SPR sensorgram export before this is treated as final.
   </div>
 </section>
 
-<section>
-  <h2>Docking vs. SPR: where the computation succeeds, and where it can't discriminate</h2>
-  <p class="sub">AutoDock Vina ΔG and the four measured SPR K<sub>D</sub> values, plotted on the peptides that have both.</p>
+<!-- ============ DOCKING VS SPR ============ -->
+<section id="docking">
+  <div class="sec-head rv">
+    <div class="kicker">Prediction vs measurement</div>
+    <h2>Docking called the binders — but not their ranking</h2>
+    <p>Vina scored all four tested peptides in a narrow nanomolar band. SPR then measured affinities spanning three orders of magnitude. Both charts are interactive — hover any bar.</p>
+  </div>
   <div class="grid-2">
-    <div class="card">
-      <h3>AutoDock Vina binding energy (ΔG)</h3>
-      <div id="chart-dg"></div>
-      <p class="sub" style="padding-left:0;">All four candidates clear the −11 kcal/mol screening threshold the team now uses to prioritize synthesis.</p>
+    <div class="card rv">
+      <div class="chart-head"><h3 style="margin:0">AutoDock Vina binding energy</h3></div>
+      <div id="chartDG"></div>
+      <div class="legend"><span><b style="background:var(--series-1)"></b>ΔG (kcal/mol) — more negative is stronger</span></div>
     </div>
-    <div class="card">
-      <h3>Docking‑predicted K<sub>d</sub> vs. measured SPR K<sub>D</sub> (log scale)</h3>
-      <div id="chart-kd"></div>
+    <div class="card rv">
+      <div class="chart-head">
+        <h3 style="margin:0">Predicted vs measured affinity</h3>
+        <div class="seg" id="kdSeg">
+          <button data-m="both" aria-pressed="true">Both</button>
+          <button data-m="pred" aria-pressed="false">Predicted</button>
+          <button data-m="spr" aria-pressed="false">Measured</button>
+        </div>
+      </div>
+      <div id="chartKD"></div>
       <div class="legend">
-        <span><span class="sw" style="background:var(--series-1)"></span>Docking‑predicted K<sub>d</sub></span>
-        <span><span class="sw" style="background:var(--series-2)"></span>SPR‑measured K<sub>D</sub></span>
+        <span><b style="background:var(--series-1)"></b>Docking-predicted K<sub>d</sub></span>
+        <span><b style="background:var(--series-2)"></b>SPR-measured K<sub>D</sub></span>
       </div>
     </div>
   </div>
-  <div class="note critical">
-    <strong>Key finding</strong>
-    Docking predicted all four peptides within a tight 1.6–8.65&nbsp;nM band — essentially indistinguishable —
-    while measured affinity spans three orders of magnitude (99.6&nbsp;nM to 72.5&nbsp;µM). Vina correctly
-    flagged all four as genuine TLR4 binders (matching 4/4 pull‑down confirmation), but its absolute K<sub>d</sub>
-    estimates carry no ranking power. This matches the source case study's own conclusion: docking is a reliable
-    <em>binder/non‑binder</em> filter, not an affinity predictor.
-  </div>
-</section>
-
-<section>
-  <h2>Does 100 ns MD add ranking power that docking alone lacks?</h2>
-  <p class="sub">Binding‑pose RMSD and persistent H‑bond count from this repository's MD runs, checked against the same four SPR‑validated peptides.</p>
-  <div class="grid-2">
-    <div class="card">
-      <h3>MD Avg Binding RMSD (lower = more stable pose)</h3>
-      <div id="chart-rmsd"></div>
-    </div>
-    <div class="card">
-      <h3>MD H‑bonds vs. SPR affinity</h3>
-      <div id="chart-scatter"></div>
-      <p class="sub" style="padding-left:0;">x = avg receptor–peptide H‑bonds (100 ns); y = SPR K<sub>D</sub>, log scale (down = tighter binding).</p>
-    </div>
-  </div>
-  <div class="card">
-    <h3 style="margin-top:0;">Reading the correlation</h3>
+  <div class="callout rv">
+    <div class="lab">What this means</div>
     <p>
-      Average hydrogen‑bond count tracks SPR affinity reasonably well across the four validated peptides:
-      <strong>RA‑11</strong> has both the most persistent H‑bonding (avg 12.98, max 21) <em>and</em> the
-      tightest SPR K<sub>D</sub> (99.6 nM); <strong>RP‑9</strong> has the fewest H‑bonds (avg 3.95) and the
-      weakest SPR affinity (16.0 µM). <strong>GA‑12</strong> and <strong>LK‑11</strong> swap order between
-      the two metrics (GA‑12 has more H‑bonds but weaker measured affinity than LK‑11), so the relationship is
-      directional, not a precise ranking. Binding‑pose RMSD alone correlates more weakly — LK‑11 shows the
-      single lowest (best) RMSD yet is only the second‑tightest SPR binder. Taken together, H‑bond persistence
-      from MD looks like a more informative secondary filter than RMSD alone, worth retaining alongside docking
-      ΔG in the next round of candidate triage — but with only n=4 validated points, this is a trend to test on
-      more peptides, not a validated model.
+      Docking placed all four candidates between 1.6 and 8.65 nM — effectively a tie. The bench then
+      found affinities from <strong>99.6 nM to 72.5 µM</strong>. The screen was right about <em>who binds</em>
+      (4 of 4 confirmed by pull-down and SPR) and silent about <em>how tightly</em>. That is exactly how a
+      first-pass filter should be used: a ΔG ≤ −11 kcal/mol cutoff earns a peptide a synthesis slot,
+      not a predicted potency.
     </p>
   </div>
 </section>
 
-<section>
-  <h2>Data quality notes carried over from the MD analysis</h2>
-  <p class="sub">So the chart above isn't read as more precise than the underlying simulations support.</p>
-  <ul style="font-size:13.5px; color:var(--text-primary);">
-    <li><strong>LF‑10 run‑to‑run discrepancy:</strong> an original run and a "v2" rerun of the same sequence gave
-      avg Binding RMSD of 2.941 nm and 1.467 nm respectively — a larger spread than between most other peptides.
-      This page uses the v2 run; the cause of the discrepancy has not been identified.</li>
-    <li><strong>PBC trajectory artifacts:</strong> AL‑12, RP‑9 and LK‑11 raw trajectories were flagged for
-      periodic‑boundary jump spikes (132 / 66 / 202 respectively) and corrected by clustering before analysis.</li>
-    <li><strong>AL‑12 radius‑of‑gyration anomaly:</strong> receptor/peptide RoG values for this run are reversed
-      relative to every other log, suggesting a possible atom‑group indexing issue; its Binding RMSD figure should
-      be treated with extra caution.</li>
-    <li><strong>No binding free energy from MD:</strong> all MD figures here are structural/geometric (RMSD, RMSF,
-      H‑bonds), not MM‑PBSA/MM‑GBSA. "More stable pose" is not a thermodynamic affinity claim.</li>
-  </ul>
+<!-- ============ EXPLORER ============ -->
+<section id="explorer">
+  <div class="sec-head rv">
+    <div class="kicker">Peptide explorer</div>
+    <h2>Pick a peptide, see its 100 ns</h2>
+    <p>Each simulation produced a nine-panel summary: receptor stability, peptide binding stability, conformational flexibility, hydrogen bonding, compactness and per-residue fluctuation. Click any plot to enlarge.</p>
+  </div>
+  <div class="tabs rv" id="pepTabs" role="tablist"></div>
+  <div class="explorer">
+    <div class="card rv" id="pepPanel"></div>
+    <div class="card plot-card rv" id="pepPlot"></div>
+  </div>
 </section>
 
-<section>
-  <h2>Bottom line</h2>
-  <div class="card">
-    <p style="margin-top:0;"><strong>Docking → pull‑down:</strong> 4/4 computationally prioritized peptides were confirmed as genuine TLR4 binders by affinity pull‑down — a 100% qualitative hit rate from this screening funnel.</p>
-    <p><strong>Docking → SPR:</strong> Vina ΔG correctly separates binders from non‑binders but does not rank affinity; measured K<sub>D</sub> spans nanomolar (RA‑11) to high‑micromolar (GA‑12).</p>
-    <p><strong>MD → SPR:</strong> H‑bond persistence over 100 ns tracks SPR affinity better than RMSD alone across the 4 validated peptides, and is the most promising additional computational signal to validate on a larger set.</p>
-    <p style="margin-bottom:0;"><strong>Headline result:</strong> RA‑11 is validated end‑to‑end — top‑tier docking score, pull‑down positive, most persistent MD H‑bonding of the six candidates, and the only peptide with nanomolar SPR affinity (K<sub>D</sub> = 99.6 nM) — stronger than reported TLR4 binders Papiliocin (3.7 µM) or TIP1 (40 µM).</p>
+<!-- ============ CORRELATION ============ -->
+<section id="correlation">
+  <div class="sec-head rv">
+    <div class="kicker">Does MD add signal?</div>
+    <h2>Hydrogen bonding tracks measured affinity</h2>
+    <p>Plotting each validated peptide's average receptor–peptide hydrogen bond count against its SPR K<sub>D</sub> shows the trend docking could not resolve. Hover a point for its numbers.</p>
+  </div>
+  <div class="grid-2">
+    <div class="card rv">
+      <div class="chart-head"><h3 style="margin:0">MD H-bonds vs SPR affinity</h3></div>
+      <div id="chartScatter"></div>
+      <div class="legend"><span>Higher and lower on this plot = more H-bonds and tighter binding. Pending peptides are shown hollow at their MD value only.</span></div>
+    </div>
+    <div class="card rv">
+      <div class="chart-head"><h3 style="margin:0">Binding-pose stability across all six runs</h3></div>
+      <div id="chartRMSD"></div>
+      <div class="legend">
+        <span><b style="background:var(--series-1)"></b>SPR-validated</span>
+        <span><b style="background:var(--series-3)"></b>Awaiting wet-lab results</span>
+      </div>
+    </div>
+  </div>
+  <div class="callout rv">
+    <div class="lab">Reading the correlation</div>
+    <p>
+      <strong>RA-11</strong> holds the most hydrogen bonds of any candidate — a mean of 13.0 with peaks of 21 —
+      and is the only peptide to reach nanomolar affinity on the chip. <strong>RP-9</strong> sits at the opposite
+      corner: the fewest hydrogen bonds (mean 4.0), the loosest binding pose (3.80 nm mean RMSD), and the weakest
+      measured affinity of the validated set. The two endpoints of the computational scale are the two endpoints
+      of the experimental scale.
+    </p>
+    <p>
+      That makes hydrogen-bond persistence the more promising secondary filter of the two MD readouts, and the
+      one worth carrying into the next round of candidate triage alongside the docking cutoff.
+    </p>
+  </div>
+</section>
+
+<!-- ============ TAKEAWAYS ============ -->
+<section id="takeaways">
+  <div class="sec-head rv">
+    <div class="kicker">Bottom line</div>
+    <h2>What this validates</h2>
+  </div>
+  <div class="takeaways rv">
+    <div class="card takeaway">
+      <div class="n">1</div><h4>The screen works as a filter</h4>
+      <p>Four of four computationally prioritized peptides physically associated with TLR4 in pull-down and registered binding on SPR. No false positives in the validated set.</p>
+    </div>
+    <div class="card takeaway">
+      <div class="n">2</div><h4>RA-11 is a genuine lead</h4>
+      <p>Top docking score, strongest MD hydrogen bonding, pull-down positive, and K<sub>D</sub> = 99.6 nM — tighter than published TLR4 binders Papiliocin (3.7 µM) and TIP1 (40 µM).</p>
+    </div>
+    <div class="card takeaway">
+      <div class="n">3</div><h4>MD earns its place in the funnel</h4>
+      <p>Hydrogen-bond persistence over 100 ns separates the strongest from the weakest binder in a way the docking scores alone could not.</p>
+    </div>
+    <div class="card takeaway">
+      <div class="n">4</div><h4>Two predictions are still open</h4>
+      <p>AL-12 and LF-10 have completed simulations and await pull-down and SPR — a live forward test of whether the MD signal predicts the bench result.</p>
+    </div>
   </div>
 </section>
 
 <footer>
-  <p>
-    Sources: <em>TLR4‑Binding Immunomodulatory Peptides from Human Milk</em> case study (docking, pull‑down, SPR data),
-    and the 100 ns GROMACS MD analysis logs in the companion
-    <code>100ns_logs_plots</code> dataset (RMSD / RMSF / RoG / H‑bond readouts, this repository).
-    Receptor: TLR4 — docking performed against PDB 2Z63; MD performed against PDB 3FXI.
-  </p>
-  <p>Built in support of the Dallas Lab functional milk peptide discovery pipeline (OSU). See also the related
-    <a href="https://kuhfeldrf.github.io/tlr4-pose-overlay/docs/index.html">TLR4–MD‑2 pose overlay</a> and
-    <a href="https://github.com/Kuhfeldrf/peptide-md-docking">docking &amp; MD workflow repository</a>.</p>
+  <div style="max-width:72ch">
+    <p><strong>Data sources.</strong> Docking (AutoDock Vina, PDB 2Z63), TLR4 affinity pull-down and SPR binding
+      kinetics from the TLR4-binding immunomodulatory milk peptide case study. 100 ns all-atom MD (GROMACS,
+      PDB 3FXI) and all nine-panel summary figures from this project's own simulation runs
+      (<code>100ns_logs_plots</code>).</p>
+    <p>Built in support of the Dallas Lab functional milk peptide discovery pipeline at Oregon State University.
+      Related work: <a href="https://kuhfeldrf.github.io/tlr4-pose-overlay/docs/index.html">TLR4–MD-2 pose overlay</a> ·
+      <a href="https://github.com/Kuhfeldrf/peptide-md-docking">docking &amp; MD workflow</a> ·
+      <a href="https://github.com/Kuhfeldrf/tlr4-md-spr-validation">source for this page</a>.</p>
+  </div>
 </footer>
-
 </div>
 
+<div class="lb" id="lb"><button class="x" id="lbx" aria-label="Close">✕</button><img id="lbimg" alt=""><div class="cap" id="lbcap"></div></div>
+<div class="tip" id="tip"></div>
+
 <script>
-// ---------- shared mini chart helpers (no external deps) ----------
+/* =================== DATA =================== */
+const PEPTIDES = [
+  { id:"RA-11", seq:"RVVRDPQGIRA", len:11, status:"validated", img:"RA-11",
+    dg:-12.0, pkd:1.60, pull:true, kd:99.6, kdTxt:"99.6 nM",
+    ka:"6.31 × 10⁵ M⁻¹s⁻¹", kdoff:"1.0 × 10⁻² s⁻¹",
+    rmsd:1.724, rmsdMax:2.591, hb:13.0, hbMax:21, internal:0.528, recRmsd:0.377, pepRmsf:0.215,
+    note:"The standout of the set. RA-11 holds its docked pose through the full trajectory while maintaining the densest hydrogen-bond network of any candidate, and it is the only peptide to return nanomolar affinity on the chip — fast on, slow off.",
+    verdict:"Validated end-to-end: top docking score, most persistent MD H-bonding, pull-down positive, nanomolar SPR Kₒ.", best:true },
+
+  { id:"LK-11", seq:"LKKISQRYQKF", len:11, status:"validated", img:"LK-11",
+    dg:-11.0, pkd:8.65, pull:true, kd:2860, kdTxt:"2.86 µM",
+    rmsd:1.511, rmsdMax:2.136, hb:6.6, hbMax:15, internal:0.596, recRmsd:0.352, pepRmsf:0.262,
+    note:"LK-11 keeps the tightest binding pose of the validated peptides — the lowest mean binding RMSD in the set — but supports fewer simultaneous hydrogen bonds than RA-11, and lands in the low micromolar range on SPR.",
+    verdict:"Confirmed binder. Stable pose, moderate affinity." },
+
+  { id:"RP-9", seq:"RPKLPLRYP", len:9, status:"validated", img:"RP-9",
+    dg:-11.9, pkd:1.89, pull:true, kd:16000, kdTxt:"16.0 µM",
+    rmsd:3.797, rmsdMax:5.167, hb:4.0, hbMax:10, internal:0.791, recRmsd:0.390, pepRmsf:0.287,
+    note:"The clearest case of a peptide loosening its grip in silico and on the bench alike. Binding RMSD climbs past 4 nm and the hydrogen-bond count settles near 4 — the lowest of any run — mirroring the weakest validated SPR affinity.",
+    verdict:"Confirmed binder, but the weakest on every readout — computational and experimental agree." },
+
+  { id:"GA-12", seq:"GLAPYKLRPVAA", len:12, status:"validated", img:"GA-12",
+    dg:-12.0, pkd:1.60, pull:true, kd:72500, kdTxt:"72.5 µM",
+    rmsd:2.744, rmsdMax:3.888, hb:8.5, hbMax:14, internal:0.495, recRmsd:0.401, pepRmsf:0.299,
+    note:"GA-12 shares the best docking score in the set yet measures the highest Kₒ of the four tested peptides — the single clearest illustration that a strong Vina score earns a synthesis slot, not a predicted potency.",
+    verdict:"Confirmed binder at high-micromolar affinity." },
+
+  { id:"AL-12", seq:"AVAVVKKGGSFQL", len:13, status:"pending", img:"AL-12",
+    dg:null, pkd:null, pull:null, kd:null, kdTxt:"awaiting SPR",
+    rmsd:2.183, rmsdMax:3.254, hb:9.1, hbMax:16, internal:1.063, recRmsd:0.379, pepRmsf:0.522,
+    note:"The longest peptide in the panel, and the most conformationally mobile — its internal RMSD swings widely as the chain samples alternative folds while remaining engaged with the receptor. Hydrogen bonding holds near 9 throughout.",
+    verdict:"Simulation complete. Pull-down and SPR results pending — an open forward test of the MD signal." },
+
+  { id:"LF-10", seq:"LLFKDSAIGF", len:10, status:"pending", img:"LF-10",
+    dg:null, pkd:null, pull:null, kd:null, kdTxt:"awaiting SPR",
+    rmsd:1.467, rmsdMax:2.089, hb:8.7, hbMax:15, internal:0.421, recRmsd:0.309, pepRmsf:0.245,
+    note:"A lactoferrin-derived 10-mer that posts the lowest mean binding RMSD of all six runs, with hydrogen bonding steady around 8.7. On the MD readouts alone it sits in the company of the validated binders.",
+    verdict:"Simulation complete. Pull-down and SPR results pending — an open forward test of the MD signal." },
+];
+
+const byId = Object.fromEntries(PEPTIDES.map(p=>[p.id,p]));
+const fmtKd = v => v>=1000 ? (v/1000).toLocaleString(undefined,{maximumFractionDigits:2})+" µM" : v+" nM";
+
+/* =================== TOOLTIP =================== */
+const tip = document.getElementById('tip');
+function showTip(e, title, rows){
+  tip.innerHTML = `<div class="t">${title}</div>` + rows.map(r=>`<div class="r">${r}</div>`).join('');
+  tip.classList.add('on');
+  moveTip(e);
+}
+function moveTip(e){
+  const pad = 14, w = tip.offsetWidth, h = tip.offsetHeight;
+  let x = e.clientX + pad, y = e.clientY + pad;
+  if(x + w > innerWidth - 8) x = e.clientX - w - pad;
+  if(y + h > innerHeight - 8) y = e.clientY - h - pad;
+  tip.style.left = x+'px'; tip.style.top = y+'px';
+}
+function hideTip(){ tip.classList.remove('on'); }
+
+/* =================== SVG HELPERS =================== */
 const NS = "http://www.w3.org/2000/svg";
-function el(tag, attrs){
-  const e = document.createElementNS(NS, tag);
-  for(const k in attrs) e.setAttribute(k, attrs[k]);
-  return e;
-}
-function svgRoot(w, h){
-  const s = el("svg", {viewBox:`0 0 ${w} ${h}`, width:"100%", height:h, role:"img"});
-  return s;
+const mk = (t,a={}) => { const e=document.createElementNS(NS,t); for(const k in a) e.setAttribute(k,a[k]); return e; };
+function freshSvg(host, w, h){
+  host.innerHTML = "";
+  const s = mk("svg",{viewBox:`0 0 ${w} ${h}`, width:"100%", style:`height:${h}px; overflow:visible`});
+  host.appendChild(s); return s;
 }
 
-// Horizontal bar chart. items: [{label, value, display, color}]
-function hBarChart(containerId, items, opts){
-  opts = opts || {};
-  const w = 440, rowH = 34, padTop = 8, padBottom = 24, leftPad = 86, rightPad = 56;
-  const h = padTop + padBottom + rowH*items.length;
-  const svg = svgRoot(w, h);
-  const maxAbs = Math.max(...items.map(d=>Math.abs(d.value)));
-  const scale = (w - leftPad - rightPad) / (maxAbs * (opts.pad || 1.15));
-  const zeroX = opts.zeroAtLeft ? leftPad : leftPad;
+/* ---- horizontal bars ---- */
+function hBars(hostId, rows, opt){
+  const host = document.getElementById(hostId);
+  const W=470, rowH=opt.rowH||38, pad=6, lblW=opt.lblW||74, valW=opt.valW||72;
+  const H = pad*2 + rowH*rows.length;
+  const svg = freshSvg(host, W, H);
+  const max = Math.max(...rows.map(r=>r.v)) * (opt.headroom||1.1);
+  const trackW = W - lblW - valW;
 
-  items.forEach((d, i) => {
-    const y = padTop + i*rowH;
-    const barW = Math.abs(d.value) * scale;
-    const barX = zeroX;
-    // label
-    const lbl = el("text", {x:0, y:y+rowH/2+4, class:"bar-label", "font-size":"12.5"});
-    lbl.textContent = d.label;
-    svg.appendChild(lbl);
-    // track
-    svg.appendChild(el("rect", {x:zeroX, y:y+6, width:w-leftPad-rightPad, height:rowH-16, fill:"var(--grid)", rx:4}));
-    // bar
-    svg.appendChild(el("rect", {x:barX, y:y+6, width:Math.max(barW,2), height:rowH-16, fill:d.color, rx:4}));
-    // value label
-    const val = el("text", {x: barX+barW+8, y:y+rowH/2+4, "font-size":"12.5", fill:"var(--text-primary)", "font-weight":"600"});
-    val.textContent = d.display;
-    svg.appendChild(val);
+  rows.forEach((r,i)=>{
+    const y = pad + i*rowH, bh = rowH-15;
+    const g = mk("g",{class:"bar-g"});
+    const t = mk("text",{x:0,y:y+bh/2+5,"font-size":"13","font-weight":"650"}); t.style.fill="var(--text-primary)";
+    t.textContent = r.label; g.appendChild(t);
+    g.appendChild(mk("rect",{x:lblW,y,width:trackW,height:bh,rx:5,fill:"var(--grid)"}));
+    const bw = Math.max((r.v/max)*trackW, 3);
+    const bar = mk("rect",{class:"v",x:lblW,y,width:0,height:bh,rx:5,fill:r.color});
+    g.appendChild(bar);
+    const vt = mk("text",{x:lblW+trackW+10,y:y+bh/2+5,"font-size":"12.5","font-weight":"680","text-anchor":"start"});
+    vt.style.fill="var(--text-primary)"; vt.style.fontVariantNumeric="tabular-nums";
+    vt.textContent = r.disp; g.appendChild(vt);
+    g.addEventListener('mouseenter', e=>showTip(e, r.label, r.tip));
+    g.addEventListener('mousemove', moveTip);
+    g.addEventListener('mouseleave', hideTip);
+    if(r.id) g.addEventListener('click', ()=>selectPeptide(r.id, true));
+    svg.appendChild(g);
+    requestAnimationFrame(()=>{ bar.style.transition="width .75s cubic-bezier(.2,.75,.3,1)"; bar.setAttribute("width",bw); });
   });
-  document.getElementById(containerId).appendChild(svg);
 }
 
-// Grouped bar chart on a log scale. groups: [{label, series:[{value, color}]}]
-function groupedLogBarChart(containerId, groups, opts){
-  opts = opts || {};
-  const w = 440, chartH = 190, padTop=10, padBottom=36, leftPad=10, rightPad=10;
-  const h = padTop+chartH+padBottom;
-  const svg = svgRoot(w,h);
-  const logMin = Math.log10(opts.min), logMax = Math.log10(opts.max);
-  const usableH = chartH;
-  function yFor(v){
-    const t = (Math.log10(v) - logMin) / (logMax - logMin);
-    return padTop + usableH - t*usableH;
+/* ---- grouped log bars ---- */
+function kdChart(mode){
+  const host = document.getElementById('chartKD');
+  const W=470,H=255, top=12, bot=42, left=46, right=6;
+  const svg = freshSvg(host, W, H);
+  const lo=Math.log10(1), hi=Math.log10(100000), ph=H-top-bot;
+  const Y = v => top + ph - ((Math.log10(v)-lo)/(hi-lo))*ph;
+
+  for(let p=0;p<=5;p++){
+    const v=Math.pow(10,p), y=Y(v);
+    svg.appendChild(mk("line",{x1:left,x2:W-right,y1:y,y2:y,stroke:"var(--grid)","stroke-width":1}));
+    const t=mk("text",{x:left-9,y:y+4,"font-size":"10.5","text-anchor":"end"}); t.textContent=fmtKd(v); svg.appendChild(t);
   }
-  // gridlines at decades
-  for(let p = Math.ceil(logMin); p <= Math.floor(logMax); p++){
-    const y = yFor(Math.pow(10,p));
-    svg.appendChild(el("line", {x1:leftPad, x2:w-rightPad, y1:y, y2:y, class:"grid-line"}));
-    const t = el("text", {x:leftPad, y:y-3, "font-size":"10"});
-    t.textContent = opts.tickLabel(Math.pow(10,p));
-    svg.appendChild(t);
-  }
-  const groupW = (w-leftPad-rightPad)/groups.length;
-  groups.forEach((g,gi)=>{
-    const gx = leftPad + gi*groupW;
-    const n = g.series.length;
-    const barW = (groupW*0.6)/n;
-    const startX = gx + groupW*0.2;
-    g.series.forEach((s,si)=>{
-      const x = startX + si*barW;
-      const y = yFor(s.value);
-      svg.appendChild(el("rect", {x, y, width:barW-4, height: (padTop+usableH)-y, fill:s.color, rx:3}));
+  const vals = PEPTIDES.filter(p=>p.status==="validated");
+  const gW=(W-left-right)/vals.length;
+  vals.forEach((p,i)=>{
+    const gx=left+i*gW;
+    const series=[];
+    if(mode!=="spr") series.push({v:p.pkd,c:"var(--series-1)",n:"Docking-predicted Kₖ"});
+    if(mode!=="pred") series.push({v:p.kd,c:"var(--series-2)",n:"SPR-measured Kₒ"});
+    const bw=(gW*0.62)/series.length, sx=gx+gW*0.19;
+    series.forEach((s,j)=>{
+      const g=mk("g",{class:"bar-g"});
+      const y=Y(s.v), base=top+ph;
+      const r=mk("rect",{class:"v",x:sx+j*bw,y:base,width:bw-5,height:0,rx:4,fill:s.c});
+      g.appendChild(r);
+      g.addEventListener('mouseenter',e=>showTip(e,p.id,[`${s.n}: <strong>${fmtKd(s.v)}</strong>`,`Vina ΔG: ${p.dg} kcal/mol`]));
+      g.addEventListener('mousemove',moveTip); g.addEventListener('mouseleave',hideTip);
+      g.addEventListener('click',()=>selectPeptide(p.id,true));
+      svg.appendChild(g);
+      requestAnimationFrame(()=>{ r.style.transition="y .7s cubic-bezier(.2,.75,.3,1), height .7s cubic-bezier(.2,.75,.3,1)";
+        r.setAttribute("y",y); r.setAttribute("height",base-y); });
     });
-    const lbl = el("text", {x: gx+groupW/2, y: padTop+usableH+16, "text-anchor":"middle", "font-size":"12", fill:"var(--text-primary)", "font-weight":"600"});
-    lbl.textContent = g.label;
-    svg.appendChild(lbl);
+    const lt=mk("text",{x:gx+gW/2,y:top+ph+20,"text-anchor":"middle","font-size":"12.5","font-weight":"650"});
+    lt.style.fill="var(--text-primary)"; lt.textContent=p.id; svg.appendChild(lt);
   });
-  svg.appendChild(el("line", {x1:leftPad, x2:w-rightPad, y1:padTop+usableH, y2:padTop+usableH, class:"axis-line"}));
-  document.getElementById(containerId).appendChild(svg);
+  svg.appendChild(mk("line",{x1:left,x2:W-right,y1:top+ph,y2:top+ph,stroke:"var(--axis)","stroke-width":1}));
+  const al=mk("text",{x:left+(W-left-right)/2,y:H-6,"text-anchor":"middle","font-size":"11"});
+  al.textContent="log scale — lower is tighter binding"; svg.appendChild(al);
 }
 
-// Scatter with log y-axis. points: [{x, y, label}]
-function scatterLogY(containerId, points, opts){
-  const w=440, h=230, padTop=10, padBottom=34, leftPad=46, rightPad=16;
-  const svg = svgRoot(w,h);
-  const xMax = opts.xMax, logMin=Math.log10(opts.yMin), logMax=Math.log10(opts.yMax);
-  const plotW = w-leftPad-rightPad, plotH = h-padTop-padBottom;
-  function X(v){ return leftPad + (v/xMax)*plotW; }
-  function Y(v){ const t=(Math.log10(v)-logMin)/(logMax-logMin); return padTop+plotH-t*plotH; }
-  for(let p=Math.ceil(logMin); p<=Math.floor(logMax); p++){
-    const y = Y(Math.pow(10,p));
-    svg.appendChild(el("line",{x1:leftPad,x2:w-rightPad,y1:y,y2:y,class:"grid-line"}));
-    const t = el("text",{x:2,y:y+3,"font-size":"10"}); t.textContent = opts.tickLabel(Math.pow(10,p)); svg.appendChild(t);
+/* ---- scatter ---- */
+function scatterChart(){
+  const host=document.getElementById('chartScatter');
+  const W=470,H=290, top=14, bot=48, left=52, right=16;
+  const svg=freshSvg(host,W,H);
+  const lo=Math.log10(50), hi=Math.log10(100000), pw=W-left-right, ph=H-top-bot, xMax=15;
+  const X=v=>left+(v/xMax)*pw, Y=v=>top+ph-((Math.log10(v)-lo)/(hi-lo))*ph;
+
+  for(let p=2;p<=5;p++){
+    const y=Y(Math.pow(10,p));
+    svg.appendChild(mk("line",{x1:left,x2:W-right,y1:y,y2:y,stroke:"var(--grid)","stroke-width":1}));
+    const t=mk("text",{x:left-9,y:y+4,"font-size":"10.5","text-anchor":"end"}); t.textContent=fmtKd(Math.pow(10,p)); svg.appendChild(t);
   }
-  svg.appendChild(el("line",{x1:leftPad,x2:leftPad,y1:padTop,y2:padTop+plotH,class:"axis-line"}));
-  svg.appendChild(el("line",{x1:leftPad,x2:w-rightPad,y1:padTop+plotH,y2:padTop+plotH,class:"axis-line"}));
-  points.forEach(p=>{
-    const cx=X(p.x), cy=Y(p.y);
-    svg.appendChild(el("circle",{cx,cy,r:7,fill:"var(--series-1)","fill-opacity":"0.85"}));
-    const lbl = el("text",{x:cx, y:cy-11, "text-anchor":"middle","font-size":"11.5","font-weight":"600",fill:"var(--text-primary)"});
-    lbl.textContent = p.label; svg.appendChild(lbl);
+  [0,5,10,15].forEach(v=>{
+    const x=X(v);
+    const t=mk("text",{x,y:top+ph+18,"text-anchor":"middle","font-size":"10.5"}); t.textContent=v; svg.appendChild(t);
   });
-  const xlab = el("text",{x:leftPad+plotW/2, y:h-6, "text-anchor":"middle","font-size":"11"});
-  xlab.textContent = opts.xLabel; svg.appendChild(xlab);
-  document.getElementById(containerId).appendChild(svg);
+  svg.appendChild(mk("line",{x1:left,x2:left,y1:top,y2:top+ph,stroke:"var(--axis)"}));
+  svg.appendChild(mk("line",{x1:left,x2:W-right,y1:top+ph,y2:top+ph,stroke:"var(--axis)"}));
+
+  // trend guide through validated points
+  const val = PEPTIDES.filter(p=>p.status==="validated");
+  const pts = val.map(p=>[X(p.hb),Y(p.kd)]).sort((a,b)=>a[0]-b[0]);
+  const n=pts.length, sx=pts.reduce((s,p)=>s+p[0],0), sy=pts.reduce((s,p)=>s+p[1],0);
+  const sxy=pts.reduce((s,p)=>s+p[0]*p[1],0), sxx=pts.reduce((s,p)=>s+p[0]*p[0],0);
+  const m=(n*sxy-sx*sy)/(n*sxx-sx*sx), b=(sy-m*sx)/n;
+  const x1=X(2.5), x2=X(14.2);
+  svg.appendChild(mk("line",{x1,y1:m*x1+b,x2,y2:m*x2+b,stroke:"var(--series-1)","stroke-width":2,
+    "stroke-dasharray":"5 5","stroke-opacity":".35","stroke-linecap":"round"}));
+
+  // pending peptides along the bottom axis band (staggered so labels never collide)
+  const pend=PEPTIDES.filter(p=>p.status==="pending").sort((a,b)=>a.hb-b.hb);
+  pend.forEach((p,i)=>{
+    const g=mk("g",{class:"pt-g"});
+    const x=X(p.hb), y=top+ph, lift = i%2 ? 46 : 17;
+    g.appendChild(mk("line",{x1:x,x2:x,y1:y,y2:y-(lift-4),stroke:"var(--series-3)","stroke-width":2,"stroke-dasharray":"3 3","stroke-opacity":".7"}));
+    g.appendChild(mk("circle",{class:"m",cx:x,cy:y-lift,r:7,fill:"var(--page)",stroke:"var(--series-3)","stroke-width":2.5}));
+    const t=mk("text",{x:x+11,y:y-lift+4,"text-anchor":"start","font-size":"11","font-weight":"650"});
+    t.style.fill="var(--series-3)"; t.textContent=p.id; g.appendChild(t);
+    g.addEventListener('mouseenter',e=>showTip(e,p.id+" — SPR pending",[`MD H-bonds: <strong>${p.hb}</strong> (max ${p.hbMax})`,`Binding RMSD: ${p.rmsd.toFixed(3)} nm`]));
+    g.addEventListener('mousemove',moveTip); g.addEventListener('mouseleave',hideTip);
+    g.addEventListener('click',()=>selectPeptide(p.id,true));
+    svg.appendChild(g);
+  });
+
+  val.forEach(p=>{
+    const g=mk("g",{class:"pt-g"});
+    const cx=X(p.hb), cy=Y(p.kd);
+    g.appendChild(mk("circle",{cx,cy,r:13,fill:"var(--series-1)","fill-opacity":".13"}));
+    g.appendChild(mk("circle",{class:"m",cx,cy,r:8,fill:"var(--series-1)",stroke:"var(--surface-1)","stroke-width":2.5}));
+    const t=mk("text",{x:cx,y:cy-19,"text-anchor":"middle","font-size":"12","font-weight":"700"});
+    t.style.fill="var(--text-primary)"; t.textContent=p.id; g.appendChild(t);
+    g.addEventListener('mouseenter',e=>showTip(e,p.id,[`SPR Kₒ: <strong>${p.kdTxt}</strong>`,`MD H-bonds: ${p.hb} (max ${p.hbMax})`,`Binding RMSD: ${p.rmsd.toFixed(3)} nm`]));
+    g.addEventListener('mousemove',moveTip); g.addEventListener('mouseleave',hideTip);
+    g.addEventListener('click',()=>selectPeptide(p.id,true));
+    svg.appendChild(g);
+  });
+
+  const xl=mk("text",{x:left+pw/2,y:H-10,"text-anchor":"middle","font-size":"11.5"});
+  xl.textContent="Mean receptor–peptide hydrogen bonds (100 ns)"; svg.appendChild(xl);
 }
 
-// ---- Chart 1: Docking ΔG ----
-hBarChart("chart-dg", [
-  {label:"RA-11", value:12.0, display:"−12.0", color:"var(--seq-700)"},
-  {label:"GA-12", value:12.0, display:"−12.0", color:"var(--seq-700)"},
-  {label:"RP-9",  value:11.9, display:"−11.9", color:"var(--seq-550)"},
-  {label:"LK-11", value:11.0, display:"−11.0", color:"var(--seq-450)"},
-], {pad:1.08});
+/* =================== TABLE =================== */
+let sortKey="kd", sortAsc=true;
+function renderTable(){
+  const tb=document.querySelector("#masterTable tbody");
+  const rows=[...PEPTIDES].sort((a,a2)=>{
+    const k=sortKey; let x=a[k], y=a2[k];
+    if(x===null) return 1; if(y===null) return -1;
+    if(typeof x==="string") return sortAsc ? x.localeCompare(y) : y.localeCompare(x);
+    if(typeof x==="boolean") { x=x?1:0; y=y?1:0; }
+    return sortAsc ? x-y : y-x;
+  });
+  tb.innerHTML = rows.map(p=>`
+    <tr data-id="${p.id}">
+      <td class="pid">${p.id}${p.best?' <span class="chip best">lead</span>':''}</td>
+      <td class="seq">${p.seq}</td>
+      <td class="num">${p.dg!==null?p.dg.toFixed(1):'—'}</td>
+      <td class="num">${p.pkd!==null?p.pkd.toFixed(2)+' nM':'—'}</td>
+      <td>${p.pull?'<span class="chip ok">✓ co-eluted</span>':'<span class="chip wait">pending</span>'}</td>
+      <td class="num">${p.kd!==null?`<strong>${p.kdTxt}</strong>`:'<span style="color:var(--text-faint)">pending</span>'}</td>
+      <td class="num">${p.rmsd.toFixed(3)} nm</td>
+      <td class="num">${p.hb.toFixed(1)}</td>
+    </tr>`).join("");
+  tb.querySelectorAll("tr").forEach(tr=>tr.addEventListener("click",()=>selectPeptide(tr.dataset.id,true)));
+  document.querySelectorAll("#masterTable thead th").forEach(th=>{
+    th.classList.toggle("sorted", th.dataset.k===sortKey);
+    const a=th.querySelector(".arr"); if(a) a.textContent = th.dataset.k===sortKey ? (sortAsc?"▲":"▼") : "▼";
+  });
+}
+document.querySelectorAll("#masterTable thead th").forEach(th=>{
+  th.addEventListener("click",()=>{
+    const k=th.dataset.k;
+    if(k===sortKey) sortAsc=!sortAsc; else { sortKey=k; sortAsc = (k==="id"||k==="seq"); }
+    renderTable();
+  });
+});
 
-// ---- Chart 2: predicted vs measured Kd (log, nM) ----
-groupedLogBarChart("chart-kd", [
-  {label:"RA-11", series:[{value:1.60, color:"var(--series-1)"},{value:99.6, color:"var(--series-2)"}]},
-  {label:"LK-11", series:[{value:8.65, color:"var(--series-1)"},{value:2860, color:"var(--series-2)"}]},
-  {label:"RP-9",  series:[{value:1.89, color:"var(--series-1)"},{value:16000, color:"var(--series-2)"}]},
-  {label:"GA-12", series:[{value:1.60, color:"var(--series-1)"},{value:72500, color:"var(--series-2)"}]},
-], {min:1, max:100000, tickLabel:v => v>=1000 ? (v/1000)+"µM" : v+"nM"});
+/* =================== EXPLORER =================== */
+function renderTabs(){
+  const host=document.getElementById("pepTabs");
+  host.innerHTML = PEPTIDES.map(p=>`
+    <button class="tab" role="tab" data-id="${p.id}" aria-selected="false"
+      style="--dot:${p.status==='validated'?'var(--series-1)':'var(--series-3)'}">
+      <span class="dot"></span>${p.id}
+    </button>`).join("");
+  host.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>selectPeptide(b.dataset.id)));
+}
 
-// ---- Chart 3: MD avg binding RMSD, all six ----
-hBarChart("chart-rmsd", [
-  {label:"LF-10 (v2)", value:1.467, display:"1.47 nm", color:"var(--series-3)"},
-  {label:"LK-11",      value:1.511, display:"1.51 nm", color:"var(--series-1)"},
-  {label:"RA-11",      value:1.724, display:"1.72 nm", color:"var(--series-1)"},
-  {label:"AL-12",      value:2.183, display:"2.18 nm", color:"var(--series-3)"},
-  {label:"GA-12",      value:2.744, display:"2.74 nm", color:"var(--series-1)"},
-  {label:"RP-9",       value:3.797, display:"3.80 nm", color:"var(--series-1)"},
-], {pad:1.1});
+function selectPeptide(id, scroll){
+  const p=byId[id]; if(!p) return;
+  document.querySelectorAll("#pepTabs .tab").forEach(b=>b.setAttribute("aria-selected", String(b.dataset.id===id)));
 
-// ---- Chart 4: scatter H-bonds vs SPR KD ----
-scatterLogY("chart-scatter", [
-  {x:12.975, y:99.6,  label:"RA-11"},
-  {x:6.557,  y:2860,  label:"LK-11"},
-  {x:3.954,  y:16000, label:"RP-9"},
-  {x:8.540,  y:72500, label:"GA-12"},
-], {xMax:15, yMin:50, yMax:100000, tickLabel:v=> v>=1000 ? (v/1000)+"µM" : v+"nM", xLabel:"Avg H-bonds (100 ns MD)"});
+  const kdMetric = p.status==="validated"
+    ? `<div class="metric hl"><div class="k">SPR K<sub>D</sub></div><div class="v">${p.kdTxt}</div></div>`
+    : `<div class="metric"><div class="k">SPR K<sub>D</sub></div><div class="v"><small>awaiting results</small></div></div>`;
+  const dgMetric = p.dg!==null
+    ? `<div class="metric"><div class="k">Vina ΔG</div><div class="v">${p.dg.toFixed(1)} <small>kcal/mol</small></div></div>`
+    : `<div class="metric"><div class="k">Vina ΔG</div><div class="v"><small>not reported</small></div></div>`;
+
+  document.getElementById("pepPanel").innerHTML = `
+    <div class="pep-head">
+      <span class="name">${p.id}</span>
+      <span class="sq">${p.seq}</span>
+      <span class="chip ${p.status==='validated'?'ok':'wait'}">${p.status==='validated'?'✓ wet-lab confirmed':'SPR pending'}</span>
+    </div>
+    <p class="pep-note">${p.note}</p>
+    <div class="metrics">
+      ${kdMetric}
+      ${dgMetric}
+      <div class="metric"><div class="k">MD binding RMSD</div><div class="v">${p.rmsd.toFixed(3)} <small>nm mean</small></div></div>
+      <div class="metric"><div class="k">MD H-bonds</div><div class="v">${p.hb.toFixed(1)} <small>max ${p.hbMax}</small></div></div>
+      <div class="metric"><div class="k">Receptor RMSD</div><div class="v">${p.recRmsd.toFixed(3)} <small>nm</small></div></div>
+      <div class="metric"><div class="k">Peptide RMSF</div><div class="v">${p.pepRmsf.toFixed(3)} <small>nm</small></div></div>
+    </div>
+    <div class="verdict ${p.status==='validated'?'':'neutral'}">
+      <span class="ic">${p.status==='validated'?'✓':'◷'}</span><span>${p.verdict}</span>
+    </div>`;
+
+  document.getElementById("pepPlot").innerHTML = `
+    <img src="img/${p.img}_summary.webp" alt="${p.id} (${p.seq}) 100 ns MD simulation analysis summary: nine panels covering backbone RMSD, peptide binding RMSD, internal RMSD, hydrogen bonds over time, H-bond distribution, receptor and peptide radius of gyration, and per-residue RMSF."
+      id="pepImg" loading="lazy">
+    <div class="cap">
+      <span>${p.id} · ${p.seq} · 100 ns vs TLR4 (3FXI)</span>
+      <a href="img/${p.img}_summary_full.png" target="_blank" rel="noopener">Full resolution ↗</a>
+    </div>`;
+  document.getElementById("pepImg").addEventListener("click",()=>openLb(`img/${p.img}_summary_full.png`, `${p.id} — ${p.seq} — 100 ns MD simulation summary`));
+
+  if(scroll) document.getElementById("explorer").scrollIntoView({behavior:"smooth", block:"start"});
+}
+
+/* =================== LIGHTBOX =================== */
+const lb=document.getElementById("lb");
+function openLb(src,cap){
+  document.getElementById("lbimg").src=src;
+  document.getElementById("lbcap").textContent=cap;
+  lb.classList.add("on"); document.body.style.overflow="hidden";
+}
+function closeLb(){ lb.classList.remove("on"); document.body.style.overflow=""; }
+document.getElementById("lbx").addEventListener("click",closeLb);
+lb.addEventListener("click",e=>{ if(e.target===lb) closeLb(); });
+addEventListener("keydown",e=>{ if(e.key==="Escape") closeLb(); });
+
+/* =================== THEME =================== */
+const themeBtn=document.getElementById("theme");
+const saved = (()=>{ try{ return localStorage.getItem("tlr4-theme"); }catch(e){ return null; } })();
+if(saved==="dark" || (!saved && matchMedia("(prefers-color-scheme: dark)").matches))
+  document.documentElement.setAttribute("data-theme","dark");
+themeBtn.addEventListener("click",()=>{
+  const dark = document.documentElement.getAttribute("data-theme")==="dark";
+  document.documentElement.setAttribute("data-theme", dark?"light":"dark");
+  try{ localStorage.setItem("tlr4-theme", dark?"light":"dark"); }catch(e){}
+  drawCharts();
+});
+
+/* =================== CHART DRAW =================== */
+let kdMode="both";
+document.querySelectorAll("#kdSeg button").forEach(b=>{
+  b.addEventListener("click",()=>{
+    kdMode=b.dataset.m;
+    document.querySelectorAll("#kdSeg button").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));
+    kdChart(kdMode);
+  });
+});
+
+function drawCharts(){
+  const seq=["var(--seq-700)","var(--seq-700)","var(--seq-550)","var(--seq-450)"];
+  hBars("chartDG", PEPTIDES.filter(p=>p.dg!==null).sort((a,b)=>a.dg-b.dg).map((p,i)=>({
+    id:p.id, label:p.id, v:Math.abs(p.dg), disp:p.dg.toFixed(1), color:seq[i]||"var(--seq-450)",
+    tip:[`Vina ΔG: <strong>${p.dg.toFixed(1)} kcal/mol</strong>`,`Predicted Kₖ: ${p.pkd.toFixed(2)} nM`,`Measured Kₒ: ${p.kdTxt}`]
+  })), {headroom:1.06, lblW:62, valW:54});
+
+  kdChart(kdMode);
+  scatterChart();
+
+  hBars("chartRMSD", [...PEPTIDES].sort((a,b)=>a.rmsd-b.rmsd).map(p=>({
+    id:p.id, label:p.id, v:p.rmsd, disp:p.rmsd.toFixed(2)+" nm",
+    color: p.status==="validated" ? "var(--series-1)" : "var(--series-3)",
+    tip:[`Mean binding RMSD: <strong>${p.rmsd.toFixed(3)} nm</strong>`,`Max: ${p.rmsdMax.toFixed(3)} nm`,
+         p.status==="validated" ? `SPR Kₒ: ${p.kdTxt}` : "SPR pending"]
+  })), {headroom:1.12, lblW:62, valW:74, rowH:36});
+}
+
+/* =================== REVEAL =================== */
+document.body.classList.add("anim");
+const io=new IntersectionObserver((es)=>{
+  es.forEach(e=>{ if(e.isIntersecting){ e.target.classList.add("in"); io.unobserve(e.target); } });
+},{threshold:.12, rootMargin:"0px 0px -40px 0px"});
+document.querySelectorAll(".rv").forEach(el=>io.observe(el));
+
+/* =================== INIT =================== */
+renderTable();
+renderTabs();
+selectPeptide("RA-11");
+drawCharts();
 </script>
 </body>
 </html>

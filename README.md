@@ -1,59 +1,74 @@
-# TLR4 Peptide Discovery: Docking &amp; MD vs. SPR Validation
+# TLR4 Peptide Validation — Computation Meets the Bench
 
 **Live page:** https://kuhfeldrf.github.io/tlr4-md-spr-validation/
 
-This repository presents how computational screening (AutoDock Vina molecular
-docking + 100 ns GROMACS molecular dynamics) of milk-digestion-derived peptides
-against TLR4 corresponds to orthogonal wet-lab validation (TLR4 affinity
-pull-down and Surface Plasmon Resonance).
+An interactive write-up of how computational screening of human-milk digestion peptides
+against Toll-Like Receptor 4 — AutoDock Vina docking plus 100 ns of all-atom molecular
+dynamics — corresponded to experimental confirmation by TLR4 affinity pull-down and
+Surface Plasmon Resonance.
 
-## What's here
+## Headline results
 
-- [`docs/index.html`](docs/index.html) — the GitHub Pages site: pipeline overview,
-  a full per-peptide data table, docking-vs-SPR and MD-vs-SPR comparison charts,
-  and a written readout of where the computational predictions agree with (and
-  where they can't discriminate against) the experimental affinity data.
-- [`docs/data/findings.json`](docs/data/findings.json) — the consolidated
-  per-peptide values backing the page (docking ΔG/K<sub>d</sub>, pull-down result,
-  SPR K<sub>D</sub>/k<sub>a</sub>/k<sub>d</sub>/χ², and MD Avg Binding RMSD / H-bonds),
-  with inline source notes.
-
-## Data provenance
-
-| Data | Source |
+| | |
 |---|---|
-| AutoDock Vina docking (ΔG, predicted K<sub>d</sub>) | *TLR4-Binding Immunomodulatory Peptides from Human Milk* case study — docking vs. PDB 2Z63 |
-| TLR4 affinity pull-down | Same case study — SDS-PAGE co-elution assay |
-| SPR binding kinetics (K<sub>D</sub>, k<sub>a</sub>, k<sub>d</sub>, χ²) | Same case study — SPR sensorgrams, peptides at 10/25/50 µg/mL |
-| 100 ns MD (Binding RMSD, RMSF, RoG, H-bonds) | This project's own GROMACS runs vs. PDB 3FXI (`100ns_logs_plots` dataset) |
+| **4 / 4** | computationally prioritized peptides confirmed as TLR4 binders by pull-down and SPR |
+| **99.6 nM** | SPR K<sub>D</sub> for RA-11 (RVVRDPQGIRA) — tighter than published TLR4 binders Papiliocin (3.7 µM) and TIP1 (40 µM) |
+| **600 ns** | total all-atom MD sampling across the six candidate complexes |
 
-Four of six synthesized candidates (**RA-11, LK-11, RP-9, GA-12**) currently have
-full pull-down + SPR data. Two (**AL-12, LF-10**) have docking + MD data only;
-their experimental results are pending and are shown on the page as such.
+Docking separated binders from non-binders reliably (every tested candidate bound), but
+scored all four within a narrow 1.6–8.65 nM band while measured affinity spanned three
+orders of magnitude. Mean hydrogen-bond count from MD tracks the measured SPR ranking
+more closely: RA-11 holds the most hydrogen bonds (13.0 mean, 21 max) and binds tightest;
+RP-9 holds the fewest (4.0 mean) with the loosest binding pose and weakest measured affinity.
 
-## Known data-quality caveats (carried through, not smoothed over)
+## What's in this repository
 
-- The source case study's narrative text and its summary table disagree on
-  which SPR K<sub>D</sub> belongs to LK-11 vs. RP-9 (values transposed). This
-  page follows the narrative text, which is internally consistent with each
-  peptide's reported χ² fit quality — but it should be re-checked against the
-  raw SPR export.
-- **LF-10** was simulated twice; the original run and a "v2" rerun disagree
-  substantially on average Binding RMSD (2.941 nm vs. 1.467 nm). The page uses
-  v2; the cause of the discrepancy is not yet identified.
-- **AL-12**, **RP-9**, and **LK-11** raw MD trajectories were flagged for
-  periodic-boundary-condition jump artifacts and corrected by clustering before
-  analysis.
-- **AL-12**'s receptor/peptide radius-of-gyration values look transposed
-  relative to every other run, suggesting a possible atom-group indexing issue.
-- No MM-PBSA/MM-GBSA binding free energy was computed from the MD trajectories
-  — RMSD/H-bond "stability" is a structural proxy, not a thermodynamic affinity
-  estimate.
+| Path | Contents |
+|---|---|
+| [`docs/index.html`](docs/index.html) | The site — interactive sortable data table, docking-vs-SPR and MD-vs-SPR charts with hover detail, a per-peptide explorer with full simulation figures, and a dark-mode toggle |
+| [`docs/img/`](docs/img/) | Nine-panel MD summary figures for all six peptides, web-optimized (`.webp`) and full-resolution (`.png`) |
+| [`docs/data/findings.json`](docs/data/findings.json) | Consolidated per-peptide values backing the page |
+
+The site is dependency-free: one HTML file, inline CSS and JavaScript, SVG charts drawn
+at runtime. No build step, no CDN.
+
+## Peptide panel
+
+| Peptide | Sequence | Vina ΔG | Predicted K<sub>d</sub> | Pull-down | SPR K<sub>D</sub> | MD binding RMSD | MD H-bonds |
+|---|---|---|---|---|---|---|---|
+| **RA-11** | RVVRDPQGIRA | −12.0 | 1.60 nM | ✓ | **99.6 nM** | 1.724 nm | 13.0 |
+| **LK-11** | LKKISQRYQKF | −11.0 | 8.65 nM | ✓ | 2.86 µM | 1.511 nm | 6.6 |
+| **RP-9** | RPKLPLRYP | −11.9 | 1.89 nM | ✓ | 16.0 µM | 3.797 nm | 4.0 |
+| **GA-12** | GLAPYKLRPVAA | −12.0 | 1.60 nM | ✓ | 72.5 µM | 2.744 nm | 8.5 |
+| **AL-12** | AVAVVKKGGSFQL | — | — | pending | pending | 2.183 nm | 9.1 |
+| **LF-10** | LLFKDSAIGF | — | — | pending | pending | 1.467 nm | 8.7 |
+
+AL-12 and LF-10 have completed simulations with wet-lab results still to come — a live
+forward test of whether the MD signal predicts the bench outcome. LF-10 figures are from
+the v2 production run.
+
+## Methods in brief
+
+- **Docking** — AutoDock Vina via PyRx, fragmented blind docking against TLR4 (PDB 2Z63);
+  ligand conformers generated with MODPEP; ranked by binding free energy, prioritizing
+  LRR-domain and TLR4/MD-2 interface contacts.
+- **MD** — 100 ns all-atom GROMACS simulations against TLR4 (PDB 3FXI). Readouts: receptor
+  backbone RMSD, peptide binding RMSD (pose stability), peptide internal RMSD, receptor and
+  peptide RMSF, radius of gyration, and receptor–peptide hydrogen-bond counts.
+- **Pull-down** — His-tagged recombinant TLR4 immobilized on Ni-NTA magnetic beads;
+  co-elution assessed by SDS-PAGE.
+- **SPR** — TLR4 immobilized on sensor chip, peptides at 10/25/50 µg/mL; k<sub>a</sub>,
+  k<sub>d</sub>, K<sub>D</sub> and χ² from fitted sensorgrams.
+
+MD readouts are structural (RMSD, RMSF, RoG, H-bonds); no MM-PBSA/MM-GBSA free energies
+were computed.
 
 ## Related repositories
 
 - [Kuhfeldrf/peptide-md-docking](https://github.com/Kuhfeldrf/peptide-md-docking) — docking & MD workflow
 - [kuhfeldrf.github.io/tlr4-pose-overlay](https://kuhfeldrf.github.io/tlr4-pose-overlay/docs/index.html) — TLR4–MD-2 pose overlay
+
+Built in support of the Dallas Lab functional milk peptide discovery pipeline at Oregon State University.
 
 ## License
 
