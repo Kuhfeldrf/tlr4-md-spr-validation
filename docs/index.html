@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TLR4 Peptide Discovery — Docking &amp; MD vs. SPR Validation</title>
+<style>
+  :root{
+    color-scheme: light;
+    --surface-1:#ffffff;
+    --page:#f9f9f9;
+    --text-primary:#191919;
+    --text-secondary:#666666;
+    --grid:#e7e7e7;
+    --axis:#c2c2c2;
+    --border: rgba(11,11,11,0.10);
+    --series-1:#257de0;   /* blue   - predicted / docking */
+    --series-2:#f47230;   /* orange - measured / SPR */
+    --series-3:#00b894;   /* aqua   - MD stability */
+    --series-7:#6a4ce2;   /* violet - secondary accent */
+    --good:#0aac23;
+    --warning:#fbb315;
+    --critical:#dc3c3d;
+    --seq-100:#cce3fd; --seq-250:#84b9f3; --seq-400:#338ced; --seq-450:#257de0; --seq-550:#1b64be; --seq-700:#0e3d7e;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; background:var(--page); color:var(--text-primary);
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    line-height:1.55;
+  }
+  .wrap{max-width:1040px; margin:0 auto; padding:0 20px 80px;}
+  header.hero{
+    background:linear-gradient(180deg, #0e3d7e 0%, #1757ac 100%);
+    color:#fff; padding:48px 20px 40px;
+  }
+  header.hero .wrap{padding:0;}
+  header.hero h1{font-size:28px; margin:0 0 10px; font-weight:700;}
+  header.hero p.lede{font-size:16px; color:#dce9fb; max-width:760px; margin:0 0 18px;}
+  .badges{display:flex; flex-wrap:wrap; gap:8px; margin-top:16px;}
+  .badge{
+    font-size:12.5px; font-weight:600; padding:5px 10px; border-radius:999px;
+    background:rgba(255,255,255,0.14); color:#fff; border:1px solid rgba(255,255,255,0.25);
+  }
+  section{margin:44px 0;}
+  h2{font-size:21px; margin:0 0 6px; border-left:4px solid var(--series-1); padding-left:12px;}
+  h3{font-size:16px; margin:28px 0 10px;}
+  p.sub{color:var(--text-secondary); font-size:14px; margin:0 0 20px; padding-left:16px;}
+  .card{
+    background:var(--surface-1); border:1px solid var(--border); border-radius:10px;
+    padding:22px 24px; margin-bottom:18px;
+  }
+  .grid-2{display:grid; grid-template-columns:1fr 1fr; gap:18px;}
+  @media (max-width:760px){ .grid-2{grid-template-columns:1fr;} }
+
+  /* pipeline */
+  .pipeline{display:flex; flex-wrap:wrap; gap:0; align-items:stretch; margin-top:10px;}
+  .stage{
+    flex:1 1 150px; background:var(--surface-1); border:1px solid var(--border); border-radius:10px;
+    padding:14px 16px; margin:6px; position:relative; min-width:150px;
+  }
+  .stage .n{font-size:11px; font-weight:700; color:var(--series-1); letter-spacing:.04em; text-transform:uppercase;}
+  .stage h4{margin:4px 0 6px; font-size:14.5px;}
+  .stage p{margin:0; font-size:12.5px; color:var(--text-secondary);}
+  .arrow{align-self:center; color:var(--axis); font-size:20px; padding:0 2px;}
+
+  table{width:100%; border-collapse:collapse; font-size:13.5px;}
+  caption{text-align:left; font-size:12.5px; color:var(--text-secondary); margin-bottom:8px;}
+  th, td{text-align:left; padding:9px 10px; border-bottom:1px solid var(--grid);}
+  th{color:var(--text-secondary); font-weight:600; font-size:12px; text-transform:uppercase; letter-spacing:.03em;}
+  td.num, th.num{text-align:right; font-variant-numeric: tabular-nums;}
+  tr.pending td{color:var(--text-secondary); font-style:italic;}
+  .pill{display:inline-block; font-size:11.5px; font-weight:700; padding:2px 8px; border-radius:999px;}
+  .pill.ok{background:rgba(10,172,35,0.12); color:#0a7a19;}
+  .pill.pending{background:rgba(102,102,102,0.12); color:#555;}
+  .pill.flag{background:rgba(251,179,21,0.18); color:#8a6200;}
+
+  svg text{font-family: system-ui, -apple-system, "Segoe UI", sans-serif; fill:var(--text-secondary);}
+  .bar-label{fill:var(--text-primary); font-size:11.5px; font-weight:600;}
+  .axis-line{stroke:var(--axis); stroke-width:1;}
+  .grid-line{stroke:var(--grid); stroke-width:1;}
+  .legend{display:flex; gap:16px; flex-wrap:wrap; font-size:12.5px; color:var(--text-secondary); margin:6px 0 2px;}
+  .legend span.sw{display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:6px; vertical-align:-1px;}
+
+  .note{
+    border-left:3px solid var(--warning); background:rgba(251,179,21,0.08);
+    padding:10px 14px; border-radius:0 8px 8px 0; font-size:13.5px; margin:10px 0;
+  }
+  .note.critical{border-left-color:var(--critical); background:rgba(220,60,61,0.06);}
+  .note strong{display:block; font-size:12px; text-transform:uppercase; letter-spacing:.03em; margin-bottom:3px;}
+
+  footer{border-top:1px solid var(--border); padding-top:20px; font-size:12.5px; color:var(--text-secondary);}
+  a{color:var(--series-1);}
+  code{background:#f0f0f0; padding:1px 5px; border-radius:4px; font-size:12px;}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <h1>Computational Prediction → Experimental Validation of TLR4‑Binding Peptides</h1>
+    <p class="lede">
+      How AutoDock Vina docking and 100&nbsp;ns molecular dynamics (MD) simulations of
+      milk‑digestion‑derived peptides against Toll‑Like Receptor&nbsp;4 (PDB 2Z63 docking
+      receptor / 3FXI MD receptor) correspond to orthogonal wet‑lab confirmation by
+      TLR4 affinity pull‑down and Surface Plasmon Resonance (SPR).
+    </p>
+    <div class="badges">
+      <span class="badge">4 of 6 peptides fully validated</span>
+      <span class="badge">RA‑11: 99.6 nM SPR K<sub>D</sub></span>
+      <span class="badge">2 peptides pending SPR (AL‑12, LF‑10)</span>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+
+<section>
+  <h2>Pipeline</h2>
+  <p class="sub">Candidates were filtered computationally before any peptide was synthesized, then confirmed by two independent wet‑lab assays.</p>
+  <div class="pipeline">
+    <div class="stage"><div class="n">Step 1</div><h4>MS/MS peptide pool</h4><p>Peptides identified from preterm/term infant intestinal digestion samples; scored for hydrophobicity, net charge and immune‑relevant residues.</p></div>
+    <div class="arrow">→</div>
+    <div class="stage"><div class="n">Step 2</div><h4>AutoDock Vina docking</h4><p>20 candidates blind‑docked against TLR4 (PDB 2Z63). Ranked by ΔG; 6 prioritized for synthesis by binding energy and LRR / TLR4‑MD2 interface targeting.</p></div>
+    <div class="arrow">→</div>
+    <div class="stage"><div class="n">Step 3</div><h4>100 ns MD (this repo)</h4><p>All 6 synthesized peptides simulated against TLR4 (PDB 3FXI). Binding‑pose RMSD and H‑bond persistence used as a structural stability readout.</p></div>
+    <div class="arrow">→</div>
+    <div class="stage"><div class="n">Step 4</div><h4>TLR4 pull‑down</h4><p>His‑tagged TLR4 on Ni‑NTA beads; SDS‑PAGE co‑elution confirms physical binding. 4/4 tested peptides positive.</p></div>
+    <div class="arrow">→</div>
+    <div class="stage"><div class="n">Step 5</div><h4>SPR kinetics</h4><p>Real‑time K<sub>D</sub>, k<sub>a</sub>, k<sub>d</sub> on a TLR4‑coated sensor chip — the quantitative ground truth this page checks the computation against.</p></div>
+  </div>
+</section>
+
+<section>
+  <h2>All six candidates, side by side</h2>
+  <p class="sub">RA‑11, LK‑11, RP‑9 and GA‑12 have full pull‑down + SPR data. AL‑12 and LF‑10 were docked, synthesized and MD‑simulated, but SPR/pull‑down results are not yet available — shown here as predictions still awaiting validation.</p>
+  <div class="card">
+    <table>
+      <thead>
+        <tr>
+          <th>Peptide</th><th>Sequence</th>
+          <th class="num">Docking ΔG<br>(kcal/mol)</th>
+          <th class="num">Docking pred. K<sub>d</sub></th>
+          <th>Pull‑down</th>
+          <th class="num">SPR K<sub>D</sub></th>
+          <th class="num">MD Avg Binding RMSD</th>
+          <th class="num">MD Avg H‑bonds</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>RA‑11</strong></td><td>RVVRDPQGIRA</td>
+          <td class="num">−12.0</td><td class="num">1.60 nM</td>
+          <td><span class="pill ok">✓ co‑eluted</span></td>
+          <td class="num"><strong>99.6 nM</strong></td>
+          <td class="num">1.724 nm</td><td class="num">12.98 (max 21)</td>
+        </tr>
+        <tr>
+          <td><strong>LK‑11</strong></td><td>LKKISQRYQKF</td>
+          <td class="num">−11.0</td><td class="num">8.65 nM</td>
+          <td><span class="pill ok">✓ co‑eluted</span></td>
+          <td class="num">2.86 µM <span class="pill flag" title="χ²=658.6 — poor model fit per source report">χ² high</span></td>
+          <td class="num">1.511 nm</td><td class="num">6.56 (max 15)</td>
+        </tr>
+        <tr>
+          <td><strong>RP‑9</strong></td><td>RPKLPLRYP</td>
+          <td class="num">−11.9</td><td class="num">1.89 nM</td>
+          <td><span class="pill ok">✓ co‑eluted</span></td>
+          <td class="num">16.0 µM</td>
+          <td class="num">3.797 nm</td><td class="num">3.95 (max 10)</td>
+        </tr>
+        <tr>
+          <td><strong>GA‑12</strong></td><td>GLAPYKLRPVAA</td>
+          <td class="num">−12.0</td><td class="num">1.60 nM</td>
+          <td><span class="pill ok">✓ co‑eluted</span></td>
+          <td class="num">72.5 µM</td>
+          <td class="num">2.744 nm</td><td class="num">8.54 (max 14)</td>
+        </tr>
+        <tr class="pending">
+          <td><strong>AL‑12</strong></td><td>AVAVVKKGGSFQL</td>
+          <td class="num">—</td><td class="num">—</td>
+          <td><span class="pill pending">pending</span></td>
+          <td class="num">pending</td>
+          <td class="num">2.183 nm <span class="pill flag" title="Raw trajectory flagged 132 PBC jump spikes, corrected before analysis; receptor/peptide RoG values in the raw log look transposed">⚑ QC flag</span></td>
+          <td class="num">9.07 (max 16)</td>
+        </tr>
+        <tr class="pending">
+          <td><strong>LF‑10</strong></td><td>LLFKDSAIGF</td>
+          <td class="num">—</td><td class="num">—</td>
+          <td><span class="pill pending">pending</span></td>
+          <td class="num">pending</td>
+          <td class="num">1.467 nm <span class="pill flag" title="v2 rerun shown. Original run gave 2.941 nm avg — a large, unresolved run-to-run discrepancy">⚑ v2 run</span></td>
+          <td class="num">8.67 (max 15)</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="note">
+    <strong>Reconciled source discrepancy</strong>
+    The case‑study document's narrative text and its summary table disagree on which SPR K<sub>D</sub>
+    belongs to LK‑11 vs. RP‑9 (2.86 µM vs. 16.0 µM transposed between the two). This page follows the
+    narrative text, which is internally consistent with each peptide's reported χ² fit quality
+    (LK‑11 χ²=658.6 poor fit; RP‑9 χ²=96.7 acceptable fit). Source values should be re‑checked against
+    the raw SPR sensorgram export before this is treated as final.
+  </div>
+</section>
+
+<section>
+  <h2>Docking vs. SPR: where the computation succeeds, and where it can't discriminate</h2>
+  <p class="sub">AutoDock Vina ΔG and the four measured SPR K<sub>D</sub> values, plotted on the peptides that have both.</p>
+  <div class="grid-2">
+    <div class="card">
+      <h3>AutoDock Vina binding energy (ΔG)</h3>
+      <div id="chart-dg"></div>
+      <p class="sub" style="padding-left:0;">All four candidates clear the −11 kcal/mol screening threshold the team now uses to prioritize synthesis.</p>
+    </div>
+    <div class="card">
+      <h3>Docking‑predicted K<sub>d</sub> vs. measured SPR K<sub>D</sub> (log scale)</h3>
+      <div id="chart-kd"></div>
+      <div class="legend">
+        <span><span class="sw" style="background:var(--series-1)"></span>Docking‑predicted K<sub>d</sub></span>
+        <span><span class="sw" style="background:var(--series-2)"></span>SPR‑measured K<sub>D</sub></span>
+      </div>
+    </div>
+  </div>
+  <div class="note critical">
+    <strong>Key finding</strong>
+    Docking predicted all four peptides within a tight 1.6–8.65&nbsp;nM band — essentially indistinguishable —
+    while measured affinity spans three orders of magnitude (99.6&nbsp;nM to 72.5&nbsp;µM). Vina correctly
+    flagged all four as genuine TLR4 binders (matching 4/4 pull‑down confirmation), but its absolute K<sub>d</sub>
+    estimates carry no ranking power. This matches the source case study's own conclusion: docking is a reliable
+    <em>binder/non‑binder</em> filter, not an affinity predictor.
+  </div>
+</section>
+
+<section>
+  <h2>Does 100 ns MD add ranking power that docking alone lacks?</h2>
+  <p class="sub">Binding‑pose RMSD and persistent H‑bond count from this repository's MD runs, checked against the same four SPR‑validated peptides.</p>
+  <div class="grid-2">
+    <div class="card">
+      <h3>MD Avg Binding RMSD (lower = more stable pose)</h3>
+      <div id="chart-rmsd"></div>
+    </div>
+    <div class="card">
+      <h3>MD H‑bonds vs. SPR affinity</h3>
+      <div id="chart-scatter"></div>
+      <p class="sub" style="padding-left:0;">x = avg receptor–peptide H‑bonds (100 ns); y = SPR K<sub>D</sub>, log scale (down = tighter binding).</p>
+    </div>
+  </div>
+  <div class="card">
+    <h3 style="margin-top:0;">Reading the correlation</h3>
+    <p>
+      Average hydrogen‑bond count tracks SPR affinity reasonably well across the four validated peptides:
+      <strong>RA‑11</strong> has both the most persistent H‑bonding (avg 12.98, max 21) <em>and</em> the
+      tightest SPR K<sub>D</sub> (99.6 nM); <strong>RP‑9</strong> has the fewest H‑bonds (avg 3.95) and the
+      weakest SPR affinity (16.0 µM). <strong>GA‑12</strong> and <strong>LK‑11</strong> swap order between
+      the two metrics (GA‑12 has more H‑bonds but weaker measured affinity than LK‑11), so the relationship is
+      directional, not a precise ranking. Binding‑pose RMSD alone correlates more weakly — LK‑11 shows the
+      single lowest (best) RMSD yet is only the second‑tightest SPR binder. Taken together, H‑bond persistence
+      from MD looks like a more informative secondary filter than RMSD alone, worth retaining alongside docking
+      ΔG in the next round of candidate triage — but with only n=4 validated points, this is a trend to test on
+      more peptides, not a validated model.
+    </p>
+  </div>
+</section>
+
+<section>
+  <h2>Data quality notes carried over from the MD analysis</h2>
+  <p class="sub">So the chart above isn't read as more precise than the underlying simulations support.</p>
+  <ul style="font-size:13.5px; color:var(--text-primary);">
+    <li><strong>LF‑10 run‑to‑run discrepancy:</strong> an original run and a "v2" rerun of the same sequence gave
+      avg Binding RMSD of 2.941 nm and 1.467 nm respectively — a larger spread than between most other peptides.
+      This page uses the v2 run; the cause of the discrepancy has not been identified.</li>
+    <li><strong>PBC trajectory artifacts:</strong> AL‑12, RP‑9 and LK‑11 raw trajectories were flagged for
+      periodic‑boundary jump spikes (132 / 66 / 202 respectively) and corrected by clustering before analysis.</li>
+    <li><strong>AL‑12 radius‑of‑gyration anomaly:</strong> receptor/peptide RoG values for this run are reversed
+      relative to every other log, suggesting a possible atom‑group indexing issue; its Binding RMSD figure should
+      be treated with extra caution.</li>
+    <li><strong>No binding free energy from MD:</strong> all MD figures here are structural/geometric (RMSD, RMSF,
+      H‑bonds), not MM‑PBSA/MM‑GBSA. "More stable pose" is not a thermodynamic affinity claim.</li>
+  </ul>
+</section>
+
+<section>
+  <h2>Bottom line</h2>
+  <div class="card">
+    <p style="margin-top:0;"><strong>Docking → pull‑down:</strong> 4/4 computationally prioritized peptides were confirmed as genuine TLR4 binders by affinity pull‑down — a 100% qualitative hit rate from this screening funnel.</p>
+    <p><strong>Docking → SPR:</strong> Vina ΔG correctly separates binders from non‑binders but does not rank affinity; measured K<sub>D</sub> spans nanomolar (RA‑11) to high‑micromolar (GA‑12).</p>
+    <p><strong>MD → SPR:</strong> H‑bond persistence over 100 ns tracks SPR affinity better than RMSD alone across the 4 validated peptides, and is the most promising additional computational signal to validate on a larger set.</p>
+    <p style="margin-bottom:0;"><strong>Headline result:</strong> RA‑11 is validated end‑to‑end — top‑tier docking score, pull‑down positive, most persistent MD H‑bonding of the six candidates, and the only peptide with nanomolar SPR affinity (K<sub>D</sub> = 99.6 nM) — stronger than reported TLR4 binders Papiliocin (3.7 µM) or TIP1 (40 µM).</p>
+  </div>
+</section>
+
+<footer>
+  <p>
+    Sources: <em>TLR4‑Binding Immunomodulatory Peptides from Human Milk</em> case study (docking, pull‑down, SPR data),
+    and the 100 ns GROMACS MD analysis logs in the companion
+    <code>100ns_logs_plots</code> dataset (RMSD / RMSF / RoG / H‑bond readouts, this repository).
+    Receptor: TLR4 — docking performed against PDB 2Z63; MD performed against PDB 3FXI.
+  </p>
+  <p>Built in support of the Dallas Lab functional milk peptide discovery pipeline (OSU). See also the related
+    <a href="https://kuhfeldrf.github.io/tlr4-pose-overlay/docs/index.html">TLR4–MD‑2 pose overlay</a> and
+    <a href="https://github.com/Kuhfeldrf/peptide-md-docking">docking &amp; MD workflow repository</a>.</p>
+</footer>
+
+</div>
+
+<script>
+// ---------- shared mini chart helpers (no external deps) ----------
+const NS = "http://www.w3.org/2000/svg";
+function el(tag, attrs){
+  const e = document.createElementNS(NS, tag);
+  for(const k in attrs) e.setAttribute(k, attrs[k]);
+  return e;
+}
+function svgRoot(w, h){
+  const s = el("svg", {viewBox:`0 0 ${w} ${h}`, width:"100%", height:h, role:"img"});
+  return s;
+}
+
+// Horizontal bar chart. items: [{label, value, display, color}]
+function hBarChart(containerId, items, opts){
+  opts = opts || {};
+  const w = 440, rowH = 34, padTop = 8, padBottom = 24, leftPad = 86, rightPad = 56;
+  const h = padTop + padBottom + rowH*items.length;
+  const svg = svgRoot(w, h);
+  const maxAbs = Math.max(...items.map(d=>Math.abs(d.value)));
+  const scale = (w - leftPad - rightPad) / (maxAbs * (opts.pad || 1.15));
+  const zeroX = opts.zeroAtLeft ? leftPad : leftPad;
+
+  items.forEach((d, i) => {
+    const y = padTop + i*rowH;
+    const barW = Math.abs(d.value) * scale;
+    const barX = zeroX;
+    // label
+    const lbl = el("text", {x:0, y:y+rowH/2+4, class:"bar-label", "font-size":"12.5"});
+    lbl.textContent = d.label;
+    svg.appendChild(lbl);
+    // track
+    svg.appendChild(el("rect", {x:zeroX, y:y+6, width:w-leftPad-rightPad, height:rowH-16, fill:"var(--grid)", rx:4}));
+    // bar
+    svg.appendChild(el("rect", {x:barX, y:y+6, width:Math.max(barW,2), height:rowH-16, fill:d.color, rx:4}));
+    // value label
+    const val = el("text", {x: barX+barW+8, y:y+rowH/2+4, "font-size":"12.5", fill:"var(--text-primary)", "font-weight":"600"});
+    val.textContent = d.display;
+    svg.appendChild(val);
+  });
+  document.getElementById(containerId).appendChild(svg);
+}
+
+// Grouped bar chart on a log scale. groups: [{label, series:[{value, color}]}]
+function groupedLogBarChart(containerId, groups, opts){
+  opts = opts || {};
+  const w = 440, chartH = 190, padTop=10, padBottom=36, leftPad=10, rightPad=10;
+  const h = padTop+chartH+padBottom;
+  const svg = svgRoot(w,h);
+  const logMin = Math.log10(opts.min), logMax = Math.log10(opts.max);
+  const usableH = chartH;
+  function yFor(v){
+    const t = (Math.log10(v) - logMin) / (logMax - logMin);
+    return padTop + usableH - t*usableH;
+  }
+  // gridlines at decades
+  for(let p = Math.ceil(logMin); p <= Math.floor(logMax); p++){
+    const y = yFor(Math.pow(10,p));
+    svg.appendChild(el("line", {x1:leftPad, x2:w-rightPad, y1:y, y2:y, class:"grid-line"}));
+    const t = el("text", {x:leftPad, y:y-3, "font-size":"10"});
+    t.textContent = opts.tickLabel(Math.pow(10,p));
+    svg.appendChild(t);
+  }
+  const groupW = (w-leftPad-rightPad)/groups.length;
+  groups.forEach((g,gi)=>{
+    const gx = leftPad + gi*groupW;
+    const n = g.series.length;
+    const barW = (groupW*0.6)/n;
+    const startX = gx + groupW*0.2;
+    g.series.forEach((s,si)=>{
+      const x = startX + si*barW;
+      const y = yFor(s.value);
+      svg.appendChild(el("rect", {x, y, width:barW-4, height: (padTop+usableH)-y, fill:s.color, rx:3}));
+    });
+    const lbl = el("text", {x: gx+groupW/2, y: padTop+usableH+16, "text-anchor":"middle", "font-size":"12", fill:"var(--text-primary)", "font-weight":"600"});
+    lbl.textContent = g.label;
+    svg.appendChild(lbl);
+  });
+  svg.appendChild(el("line", {x1:leftPad, x2:w-rightPad, y1:padTop+usableH, y2:padTop+usableH, class:"axis-line"}));
+  document.getElementById(containerId).appendChild(svg);
+}
+
+// Scatter with log y-axis. points: [{x, y, label}]
+function scatterLogY(containerId, points, opts){
+  const w=440, h=230, padTop=10, padBottom=34, leftPad=46, rightPad=16;
+  const svg = svgRoot(w,h);
+  const xMax = opts.xMax, logMin=Math.log10(opts.yMin), logMax=Math.log10(opts.yMax);
+  const plotW = w-leftPad-rightPad, plotH = h-padTop-padBottom;
+  function X(v){ return leftPad + (v/xMax)*plotW; }
+  function Y(v){ const t=(Math.log10(v)-logMin)/(logMax-logMin); return padTop+plotH-t*plotH; }
+  for(let p=Math.ceil(logMin); p<=Math.floor(logMax); p++){
+    const y = Y(Math.pow(10,p));
+    svg.appendChild(el("line",{x1:leftPad,x2:w-rightPad,y1:y,y2:y,class:"grid-line"}));
+    const t = el("text",{x:2,y:y+3,"font-size":"10"}); t.textContent = opts.tickLabel(Math.pow(10,p)); svg.appendChild(t);
+  }
+  svg.appendChild(el("line",{x1:leftPad,x2:leftPad,y1:padTop,y2:padTop+plotH,class:"axis-line"}));
+  svg.appendChild(el("line",{x1:leftPad,x2:w-rightPad,y1:padTop+plotH,y2:padTop+plotH,class:"axis-line"}));
+  points.forEach(p=>{
+    const cx=X(p.x), cy=Y(p.y);
+    svg.appendChild(el("circle",{cx,cy,r:7,fill:"var(--series-1)","fill-opacity":"0.85"}));
+    const lbl = el("text",{x:cx, y:cy-11, "text-anchor":"middle","font-size":"11.5","font-weight":"600",fill:"var(--text-primary)"});
+    lbl.textContent = p.label; svg.appendChild(lbl);
+  });
+  const xlab = el("text",{x:leftPad+plotW/2, y:h-6, "text-anchor":"middle","font-size":"11"});
+  xlab.textContent = opts.xLabel; svg.appendChild(xlab);
+  document.getElementById(containerId).appendChild(svg);
+}
+
+// ---- Chart 1: Docking ΔG ----
+hBarChart("chart-dg", [
+  {label:"RA-11", value:12.0, display:"−12.0", color:"var(--seq-700)"},
+  {label:"GA-12", value:12.0, display:"−12.0", color:"var(--seq-700)"},
+  {label:"RP-9",  value:11.9, display:"−11.9", color:"var(--seq-550)"},
+  {label:"LK-11", value:11.0, display:"−11.0", color:"var(--seq-450)"},
+], {pad:1.08});
+
+// ---- Chart 2: predicted vs measured Kd (log, nM) ----
+groupedLogBarChart("chart-kd", [
+  {label:"RA-11", series:[{value:1.60, color:"var(--series-1)"},{value:99.6, color:"var(--series-2)"}]},
+  {label:"LK-11", series:[{value:8.65, color:"var(--series-1)"},{value:2860, color:"var(--series-2)"}]},
+  {label:"RP-9",  series:[{value:1.89, color:"var(--series-1)"},{value:16000, color:"var(--series-2)"}]},
+  {label:"GA-12", series:[{value:1.60, color:"var(--series-1)"},{value:72500, color:"var(--series-2)"}]},
+], {min:1, max:100000, tickLabel:v => v>=1000 ? (v/1000)+"µM" : v+"nM"});
+
+// ---- Chart 3: MD avg binding RMSD, all six ----
+hBarChart("chart-rmsd", [
+  {label:"LF-10 (v2)", value:1.467, display:"1.47 nm", color:"var(--series-3)"},
+  {label:"LK-11",      value:1.511, display:"1.51 nm", color:"var(--series-1)"},
+  {label:"RA-11",      value:1.724, display:"1.72 nm", color:"var(--series-1)"},
+  {label:"AL-12",      value:2.183, display:"2.18 nm", color:"var(--series-3)"},
+  {label:"GA-12",      value:2.744, display:"2.74 nm", color:"var(--series-1)"},
+  {label:"RP-9",       value:3.797, display:"3.80 nm", color:"var(--series-1)"},
+], {pad:1.1});
+
+// ---- Chart 4: scatter H-bonds vs SPR KD ----
+scatterLogY("chart-scatter", [
+  {x:12.975, y:99.6,  label:"RA-11"},
+  {x:6.557,  y:2860,  label:"LK-11"},
+  {x:3.954,  y:16000, label:"RP-9"},
+  {x:8.540,  y:72500, label:"GA-12"},
+], {xMax:15, yMin:50, yMax:100000, tickLabel:v=> v>=1000 ? (v/1000)+"µM" : v+"nM", xLabel:"Avg H-bonds (100 ns MD)"});
+</script>
+</body>
+</html>

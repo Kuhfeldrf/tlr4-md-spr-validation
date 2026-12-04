@@ -1,0 +1,76 @@
+{
+  "receptor": {
+    "docking_pdb": "2Z63",
+    "md_pdb": "3FXI"
+  },
+  "peptides": [
+    {
+      "id": "RA-11",
+      "sequence": "RVVRDPQGIRA",
+      "length": 11,
+      "status": "validated",
+      "docking": {"dG_kcal_mol": -12.0, "predicted_Kd_nM": 1.60},
+      "pulldown": "positive",
+      "spr": {"KD_nM": 99.6, "ka_M-1s-1": 6.31e5, "kd_s-1": 1.0e-2, "note": "strong, nanomolar"},
+      "md": {"avg_binding_rmsd_nm": 1.724, "final_binding_rmsd_nm": 1.749, "avg_hbonds": 12.975, "max_hbonds": 21}
+    },
+    {
+      "id": "LK-11",
+      "sequence": "LKKISQRYQKF",
+      "length": 11,
+      "status": "validated",
+      "docking": {"dG_kcal_mol": -11.0, "predicted_Kd_nM": 8.65},
+      "pulldown": "positive",
+      "spr": {"KD_nM": 2860, "chi2": 658.6, "note": "micromolar; poor chi-sq fit per source report"},
+      "md": {"avg_binding_rmsd_nm": 1.511, "final_binding_rmsd_nm": 1.381, "avg_hbonds": 6.557, "max_hbonds": 15,
+             "qc_flag": "202 PBC jump spikes in raw trajectory, corrected via clustering"}
+    },
+    {
+      "id": "RP-9",
+      "sequence": "RPKLPLRYP",
+      "length": 9,
+      "status": "validated",
+      "docking": {"dG_kcal_mol": -11.9, "predicted_Kd_nM": 1.89},
+      "pulldown": "positive",
+      "spr": {"KD_nM": 16000, "chi2": 96.7, "note": "moderate micromolar; acceptable chi-sq fit"},
+      "md": {"avg_binding_rmsd_nm": 3.797, "final_binding_rmsd_nm": 4.403, "avg_hbonds": 3.954, "max_hbonds": 10,
+             "qc_flag": "66 PBC jump spikes in raw trajectory, corrected via clustering"}
+    },
+    {
+      "id": "GA-12",
+      "sequence": "GLAPYKLRPVAA",
+      "length": 12,
+      "status": "validated",
+      "docking": {"dG_kcal_mol": -12.0, "predicted_Kd_nM": 1.60},
+      "pulldown": "positive",
+      "spr": {"KD_nM": 72500, "note": "weakest of the four; still confirms TLR4 interaction"},
+      "md": {"avg_binding_rmsd_nm": 2.744, "final_binding_rmsd_nm": 3.179, "avg_hbonds": 8.540, "max_hbonds": 14}
+    },
+    {
+      "id": "AL-12",
+      "sequence": "AVAVVKKGGSFQL",
+      "length": 13,
+      "status": "pending_experimental",
+      "docking": null,
+      "pulldown": "pending",
+      "spr": null,
+      "md": {"avg_binding_rmsd_nm": 2.183, "final_binding_rmsd_nm": 2.170, "avg_hbonds": 9.074, "max_hbonds": 16,
+             "qc_flag": "132 PBC jump spikes corrected; receptor/peptide RoG values in raw log appear transposed vs. every other run"}
+    },
+    {
+      "id": "LF-10",
+      "sequence": "LLFKDSAIGF",
+      "length": 10,
+      "status": "pending_experimental",
+      "docking": null,
+      "pulldown": "pending",
+      "spr": null,
+      "md": {"avg_binding_rmsd_nm": 1.467, "final_binding_rmsd_nm": 1.708, "avg_hbonds": 8.667, "max_hbonds": 15,
+             "qc_flag": "v2 rerun shown; original run gave avg_binding_rmsd_nm=2.941 (unresolved run-to-run discrepancy)"}
+    }
+  ],
+  "source_notes": [
+    "Case-study narrative text and its own summary table transpose the LK-11 and RP-9 SPR KD values (2.86 µM vs 16.0 µM). This file follows the narrative text, cross-checked for consistency against each peptide's reported chi-squared fit quality.",
+    "No MM-PBSA/MM-GBSA binding free energy was computed from MD; RMSD/H-bond figures are structural stability proxies, not thermodynamic affinity."
+  ]
+}
