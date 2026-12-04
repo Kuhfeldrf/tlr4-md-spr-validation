@@ -8,7 +8,6 @@
       "id": "RA-11",
       "sequence": "RVVRDPQGIRA",
       "length": 11,
-      "status": "validated",
       "docking": {
         "dG_kcal_mol": -12.0,
         "predicted_Kd_nM": 1.6
@@ -36,7 +35,6 @@
       "id": "LK-11",
       "sequence": "LKKISQRYQKF",
       "length": 11,
-      "status": "validated",
       "docking": {
         "dG_kcal_mol": -11.0,
         "predicted_Kd_nM": 8.65
@@ -63,7 +61,6 @@
       "id": "RP-9",
       "sequence": "RPKLPLRYP",
       "length": 9,
-      "status": "validated",
       "docking": {
         "dG_kcal_mol": -11.9,
         "predicted_Kd_nM": 1.89
@@ -90,7 +87,6 @@
       "id": "GA-12",
       "sequence": "GLAPYKLRPVAA",
       "length": 12,
-      "status": "validated",
       "docking": {
         "dG_kcal_mol": -12.0,
         "predicted_Kd_nM": 1.6
@@ -111,51 +107,11 @@
         "receptor_rmsf_nm": 0.144,
         "summary_figure": "img/GA-12_summary_full.png"
       }
-    },
-    {
-      "id": "AL-12",
-      "sequence": "AVAVVKKGGSFQL",
-      "length": 13,
-      "status": "pending_experimental",
-      "docking": null,
-      "pulldown": "pending",
-      "spr": null,
-      "md": {
-        "avg_binding_rmsd_nm": 2.183,
-        "final_binding_rmsd_nm": 2.17,
-        "avg_hbonds": 9.074,
-        "max_hbonds": 16,
-        "receptor_rmsd_nm": 0.379,
-        "peptide_internal_rmsd_nm": 1.063,
-        "peptide_rmsf_nm": 0.522,
-        "receptor_rmsf_nm": 0.173,
-        "summary_figure": "img/AL-12_summary_full.png"
-      }
-    },
-    {
-      "id": "LF-10",
-      "sequence": "LLFKDSAIGF",
-      "length": 10,
-      "status": "pending_experimental",
-      "docking": null,
-      "pulldown": "pending",
-      "spr": null,
-      "md": {
-        "avg_binding_rmsd_nm": 1.467,
-        "final_binding_rmsd_nm": 1.708,
-        "avg_hbonds": 8.667,
-        "max_hbonds": 15,
-        "receptor_rmsd_nm": 0.309,
-        "peptide_internal_rmsd_nm": 0.421,
-        "peptide_rmsf_nm": 0.245,
-        "receptor_rmsf_nm": 0.12,
-        "summary_figure": "img/LF-10_summary_full.png"
-      }
     }
   ],
   "source_notes": [
+    "All four peptides listed were confirmed as TLR4 binders by both affinity pull-down and Surface Plasmon Resonance.",
     "MD readouts are structural (RMSD, RMSF, radius of gyration, hydrogen-bond counts); no MM-PBSA/MM-GBSA free energies were computed.",
-    "LF-10 values are from the v2 production run.",
-    "Docking \u0394G and predicted Kd are reported for the four peptides with completed experimental validation."
+    "Docking performed against TLR4 PDB 2Z63; molecular dynamics against TLR4 PDB 3FXI."
   ]
 }
