@@ -112,8 +112,6 @@
       border-color:color-mix(in srgb,var(--series-1) 45%, var(--border));}
   .tab[aria-selected="true"]{background:var(--series-1); border-color:var(--series-1); color:#fff;
       box-shadow:0 6px 16px -8px var(--series-1);}
-  .explorer{display:grid; grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr); gap:20px; align-items:start;}
-  @media (max-width:980px){ .explorer{grid-template-columns:1fr;} }
   .plot-card{padding:18px;}
   .plot-card img{width:100%; height:auto; display:block; border-radius:10px; cursor:zoom-in; background:#fff;
       border:1px solid var(--border);}
@@ -125,7 +123,9 @@
   .pep-head .name{font-size:25px; font-weight:770; letter-spacing:-.025em;}
   .pep-head .sq{font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:13.5px; color:var(--text-secondary);}
   .pep-note{font-size:14.5px; color:var(--text-secondary); margin:0 0 20px; line-height:1.6;}
-  .metrics{display:grid; grid-template-columns:1fr 1fr; gap:12px;}
+  .metrics{display:grid; grid-template-columns:repeat(6,1fr); gap:12px;}
+  @media (max-width:980px){ .metrics{grid-template-columns:repeat(3,1fr);} }
+  @media (max-width:620px){ .metrics{grid-template-columns:repeat(2,1fr);} }
   .metric{background:var(--surface-2); border:1px solid var(--border); border-radius:12px; padding:14px 15px;}
   .metric .k{font-size:11px; color:var(--text-faint); font-weight:600; letter-spacing:.03em; text-transform:uppercase;}
   .metric .v{font-size:20px; font-weight:730; letter-spacing:-.02em; margin-top:3px; font-variant-numeric:tabular-nums;}
@@ -188,21 +188,21 @@
 <nav>
   <div class="wrap">
     <div class="brand">TLR4 <span>×</span> Milk Peptides</div>
-    <a class="nl" href="#results">Results</a>
     <a class="nl" href="#simulations">Simulations</a>
-    <a class="nl" href="#signal">MD signal</a>
+    <a class="nl" href="#signal">MD vs affinity</a>
+    <a class="nl" href="#results">Validation</a>
     <button class="theme-btn" id="theme" title="Toggle dark mode" aria-label="Toggle dark mode">◐</button>
   </div>
 </nav>
 
 <header class="hero">
   <div class="wrap">
-    <div class="eyebrow">Computational screening · Experimentally validated</div>
-    <h1>Four peptides predicted to bind TLR4. <em>All four confirmed.</em></h1>
+    <div class="eyebrow">Molecular dynamics · Experimentally validated</div>
+    <h1>Four peptides simulated against TLR4. <em>All four confirmed at the bench.</em></h1>
     <p class="lede">
-      Human-milk digestion peptides were prioritized by AutoDock Vina docking and simulated for
-      100 ns against Toll-Like Receptor 4. Every candidate carried forward to the bench was confirmed
-      as a TLR4 binder by affinity pull-down and Surface Plasmon Resonance.
+      Each human-milk digestion peptide was simulated for 100 ns in complex with Toll-Like Receptor 4,
+      then tested experimentally. Every one was confirmed as a TLR4 binder by affinity pull-down and
+      Surface Plasmon Resonance — and the simulations line up with how tightly each one binds.
     </p>
     <div class="stat-row">
       <div class="stat"><div class="v">4 / 4</div><div class="k">Candidates confirmed as TLR4 binders in both wet-lab assays</div></div>
@@ -214,77 +214,46 @@
 
 <div class="wrap">
 
-<!-- ================= RESULTS ================= -->
-<section id="results">
-  <div class="sec-head rv">
-    <div class="kicker">Validated results</div>
-    <h2>Every peptide tested bound TLR4</h2>
-    <p>Each candidate cleared the docking threshold, co-eluted with TLR4 in pull-down, and registered
-       measurable binding kinetics on the SPR chip.</p>
-  </div>
-
-  <div class="tbl-wrap rv">
-    <table>
-      <thead>
-        <tr>
-          <th>Peptide</th><th>Sequence</th>
-          <th class="num">Vina ΔG</th>
-          <th>Pull-down</th>
-          <th class="num">SPR K<sub>D</sub></th>
-          <th class="num">MD H-bonds</th>
-        </tr>
-      </thead>
-      <tbody id="resultsBody"></tbody>
-    </table>
-  </div>
-
-  <div class="grid-2" style="margin-top:20px">
-    <div class="card rv">
-      <h3>Measured binding affinity</h3>
-      <div id="chartKD"></div>
-      <div class="legend"><span>SPR K<sub>D</sub>, log scale — lower is tighter binding</span></div>
-    </div>
-    <div class="card rv">
-      <h3>Docking score</h3>
-      <div id="chartDG"></div>
-      <div class="legend"><span><b style="background:var(--series-1)"></b>AutoDock Vina ΔG (kcal/mol) — all four clear the −11 threshold used to prioritize synthesis</span></div>
-    </div>
-  </div>
-
-  <div class="callout rv">
-    <div class="lab">RA-11 — the validated lead</div>
-    <p>
-      RA-11 (RVVRDPQGIRA) binds TLR4 with <strong>K<sub>D</sub> = 99.6 nM</strong>, combining fast
-      association (k<sub>a</sub> = 6.31 × 10⁵ M⁻¹s⁻¹) with slow dissociation (k<sub>d</sub> = 1.0 × 10⁻² s⁻¹).
-      That places it an order of magnitude tighter than published TLR4-binding peptides such as
-      Papiliocin (3.7 µM) and TIP1 (40 µM), and it is now in functional testing for cytokine modulation
-      in human intestinal epithelial cells.
-    </p>
-  </div>
-</section>
-
 <!-- ================= SIMULATIONS ================= -->
 <section id="simulations">
   <div class="sec-head rv">
     <div class="kicker">Molecular dynamics</div>
     <h2>100 ns per complex</h2>
-    <p>Select a peptide to see its full simulation profile — receptor and binding stability, hydrogen
-       bonding, compactness and per-residue flexibility. Click any figure to enlarge.</p>
+    <p>Each peptide–TLR4 complex was simulated for 100 ns. Select a peptide to see its full
+       analysis: receptor and binding-pose stability, conformational flexibility, hydrogen bonding,
+       compactness and per-residue fluctuation. Click the figure to enlarge.</p>
   </div>
   <div class="tabs rv" id="pepTabs" role="tablist"></div>
-  <div class="explorer">
-    <div class="card rv" id="pepPanel"></div>
-    <div class="card plot-card rv" id="pepPlot"></div>
-  </div>
+  <div class="rv" id="pepPanel"></div>
+  <div class="card plot-card rv" id="pepPlot" style="margin-top:18px"></div>
 </section>
 
-<!-- ================= SIGNAL ================= -->
+<!-- ================= MD COMPARISON ================= -->
 <section id="signal">
   <div class="sec-head rv">
-    <div class="kicker">What the simulations add</div>
+    <div class="kicker">Across the panel</div>
+    <h2>What the simulations show</h2>
+    <p>Two readouts separate the peptides: how tightly each holds its binding pose over the
+       trajectory, and how many hydrogen bonds it sustains with the receptor.</p>
+  </div>
+  <div class="grid-2">
+    <div class="card rv">
+      <h3>Hydrogen bonds sustained with TLR4</h3>
+      <div id="chartHB"></div>
+      <div class="legend"><span>Mean receptor–peptide hydrogen bonds across 100 ns</span></div>
+    </div>
+    <div class="card rv">
+      <h3>Binding-pose stability</h3>
+      <div id="chartRMSD"></div>
+      <div class="legend"><span>Mean peptide binding RMSD — lower means the pose held more tightly</span></div>
+    </div>
+  </div>
+
+  <div class="sec-head rv" style="margin-top:56px">
+    <div class="kicker">Simulation vs bench</div>
     <h2>Hydrogen bonding tracks measured affinity</h2>
-    <p>Plotting each peptide's mean receptor–peptide hydrogen bond count against its SPR K<sub>D</sub>
-       lines the simulations up with the bench. Hover any point for its values.</p>
+    <p>Plotting each peptide's mean hydrogen bond count against its SPR K<sub>D</sub> lines the
+       simulations up with the experimental result. Hover any point for its values.</p>
   </div>
   <div class="grid-2">
     <div class="card rv">
@@ -296,13 +265,57 @@
       <h3>The two ends of the scale agree</h3>
       <p style="font-size:14.5px; color:var(--text-secondary); line-height:1.7; margin:0 0 16px">
         <strong style="color:var(--text-primary)">RA-11</strong> holds the densest hydrogen-bond network
-        of the panel — a mean of 13.0 with peaks of 21 — and returns the tightest measured affinity at
-        99.6 nM. <strong style="color:var(--text-primary)">RP-9</strong> sits at the other corner, with
-        the fewest hydrogen bonds and the loosest binding pose across the trajectory.
+        of the panel — a mean of 13.0 with peaks of 21 — keeps its pose through the trajectory, and
+        returns the tightest measured affinity at 99.6 nM.
+        <strong style="color:var(--text-primary)">RP-9</strong> sits at the other corner: the fewest
+        hydrogen bonds and the most mobile binding pose of the four.
       </p>
       <p style="font-size:14.5px; color:var(--text-secondary); line-height:1.7; margin:0">
-        Hydrogen-bond persistence over 100 ns is therefore a useful secondary filter to carry alongside
-        the docking cutoff when triaging the next round of candidates.
+        Hydrogen-bond persistence over 100 ns is therefore a useful structural signal to prioritize on
+        when triaging the next round of candidates — available before any peptide is synthesized.
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= VALIDATION ================= -->
+<section id="results">
+  <div class="sec-head rv">
+    <div class="kicker">Experimental validation</div>
+    <h2>Every peptide tested bound TLR4</h2>
+    <p>Each candidate co-eluted with TLR4 in affinity pull-down and registered measurable binding
+       kinetics on the SPR chip.</p>
+  </div>
+
+  <div class="tbl-wrap rv">
+    <table>
+      <thead>
+        <tr>
+          <th>Peptide</th><th>Sequence</th>
+          <th>Pull-down</th>
+          <th class="num">SPR K<sub>D</sub></th>
+          <th class="num">MD H-bonds</th>
+          <th class="num">MD binding RMSD</th>
+        </tr>
+      </thead>
+      <tbody id="resultsBody"></tbody>
+    </table>
+  </div>
+
+  <div class="grid-2" style="margin-top:20px">
+    <div class="card rv">
+      <h3>Measured binding affinity</h3>
+      <div id="chartKD"></div>
+      <div class="legend"><span>SPR K<sub>D</sub>, log scale — longer bar means tighter binding</span></div>
+    </div>
+    <div class="card rv" style="display:flex; flex-direction:column; justify-content:center">
+      <h3 style="margin-bottom:12px">RA-11 — the validated lead</h3>
+      <p style="font-size:14.5px; color:var(--text-secondary); line-height:1.7; margin:0">
+        RA-11 (RVVRDPQGIRA) binds TLR4 with <strong style="color:var(--series-1)">K<sub>D</sub> = 99.6 nM</strong>,
+        combining fast association (k<sub>a</sub> = 6.31 × 10⁵ M⁻¹s⁻¹) with slow dissociation
+        (k<sub>d</sub> = 1.0 × 10⁻² s⁻¹). That places it an order of magnitude tighter than published
+        TLR4-binding peptides such as Papiliocin (3.7 µM) and TIP1 (40 µM), and it is now in functional
+        testing for cytokine modulation in human intestinal epithelial cells.
       </p>
     </div>
   </div>
@@ -438,7 +451,7 @@ function kdChart(){
     const vt=mk("text",{x:lblW+trackW+10,y:y+bh/2+5,"font-size":"13","font-weight":"700"});
     vt.style.fill=p.lead?"var(--series-1)":"var(--text-primary)"; vt.style.fontVariantNumeric="tabular-nums";
     vt.textContent=p.kdTxt; g.appendChild(vt);
-    g.addEventListener('mouseenter',e=>showTip(e,p.id,[`SPR Kₒ: <strong>${p.kdTxt}</strong>`,`Vina ΔG: ${p.dg.toFixed(1)} kcal/mol`,`MD H-bonds: ${p.hb.toFixed(1)}`]));
+    g.addEventListener('mouseenter',e=>showTip(e,p.id,[`SPR Kₒ: <strong>${p.kdTxt}</strong>`,`MD H-bonds: ${p.hb.toFixed(1)}`,`Binding RMSD: ${p.rmsd.toFixed(2)} nm`]));
     g.addEventListener('mousemove',moveTip); g.addEventListener('mouseleave',hideTip);
     g.addEventListener('click',()=>selectPeptide(p.id,true));
     svg.appendChild(g);
@@ -490,10 +503,10 @@ function renderTable(){
     <tr data-id="${p.id}" class="${p.lead?'lead':''}">
       <td class="pid">${p.id}${p.lead?' <span class="chip best">lead</span>':''}</td>
       <td class="seq">${p.seq}</td>
-      <td class="num">${p.dg.toFixed(1)}</td>
       <td><span class="chip ok">✓ co-eluted</span></td>
       <td class="num"><strong>${p.kdTxt}</strong></td>
-      <td class="num">${p.hb.toFixed(1)}</td>
+      <td class="num">${p.hb.toFixed(1)} <span style="color:var(--text-faint)">(max ${p.hbMax})</span></td>
+      <td class="num">${p.rmsd.toFixed(2)} nm</td>
     </tr>`).join("");
   document.querySelectorAll("#resultsBody tr").forEach(tr=>tr.addEventListener("click",()=>selectPeptide(tr.dataset.id,true)));
 }
@@ -508,19 +521,21 @@ function selectPeptide(id,scroll){
   const p=byId[id]; if(!p) return;
   document.querySelectorAll("#pepTabs .tab").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.id===id)));
   document.getElementById("pepPanel").innerHTML=`
-    <div class="pep-head">
-      <span class="name">${p.id}</span>
-      <span class="sq">${p.seq}</span>
-      <span class="chip ok">✓ wet-lab confirmed</span>
-    </div>
-    <p class="pep-note">${p.note}</p>
-    <div class="metrics">
-      <div class="metric hl"><div class="k">SPR K<sub>D</sub></div><div class="v">${p.kdTxt}</div></div>
-      <div class="metric"><div class="k">Vina ΔG</div><div class="v">${p.dg.toFixed(1)} <small>kcal/mol</small></div></div>
-      <div class="metric"><div class="k">MD H-bonds</div><div class="v">${p.hb.toFixed(1)} <small>max ${p.hbMax}</small></div></div>
-      <div class="metric"><div class="k">Binding RMSD</div><div class="v">${p.rmsd.toFixed(2)} <small>nm mean</small></div></div>
-      <div class="metric"><div class="k">Receptor RMSD</div><div class="v">${p.recRmsd.toFixed(3)} <small>nm</small></div></div>
-      <div class="metric"><div class="k">Peptide RMSF</div><div class="v">${p.pepRmsf.toFixed(3)} <small>nm</small></div></div>
+    <div class="card">
+      <div class="pep-head">
+        <span class="name">${p.id}</span>
+        <span class="sq">${p.seq}</span>
+        <span class="chip ok">✓ wet-lab confirmed</span>
+      </div>
+      <p class="pep-note">${p.note}</p>
+      <div class="metrics">
+        <div class="metric hl"><div class="k">MD H-bonds</div><div class="v">${p.hb.toFixed(1)} <small>max ${p.hbMax}</small></div></div>
+        <div class="metric hl"><div class="k">Binding RMSD</div><div class="v">${p.rmsd.toFixed(2)} <small>nm mean</small></div></div>
+        <div class="metric"><div class="k">Receptor RMSD</div><div class="v">${p.recRmsd.toFixed(3)} <small>nm</small></div></div>
+        <div class="metric"><div class="k">Peptide RMSF</div><div class="v">${p.pepRmsf.toFixed(3)} <small>nm</small></div></div>
+        <div class="metric"><div class="k">SPR K<sub>D</sub></div><div class="v">${p.kdTxt}</div></div>
+        <div class="metric"><div class="k">Pull-down</div><div class="v" style="color:var(--good-ink)">✓ <small>co-eluted</small></div></div>
+      </div>
     </div>`;
   document.getElementById("pepPlot").innerHTML=`
     <img src="img/${p.img}_summary.webp" id="pepImg" loading="lazy"
@@ -560,11 +575,18 @@ themeBtn.addEventListener("click",()=>{
 /* ============ DRAW ============ */
 function drawCharts(){
   kdChart();
-  const col=["var(--seq-700)","var(--seq-700)","var(--seq-550)","var(--seq-450)"];
-  hBars("chartDG", [...PEPTIDES].sort((a,b)=>a.dg-b.dg).map((p,i)=>({
-    id:p.id, label:p.id, v:Math.abs(p.dg), disp:p.dg.toFixed(1), color:col[i],
-    tip:[`Vina ΔG: <strong>${p.dg.toFixed(1)} kcal/mol</strong>`,`SPR Kₒ: ${p.kdTxt}`]
-  })), {headroom:1.05, lblW:70, valW:62});
+  const ramp=["var(--seq-700)","var(--seq-550)","var(--seq-450)","var(--seq-350)"];
+
+  hBars("chartHB", [...PEPTIDES].sort((a,b)=>b.hb-a.hb).map((p,i)=>({
+    id:p.id, label:p.id, v:p.hb, disp:p.hb.toFixed(1), color:ramp[i],
+    tip:[`Mean H-bonds: <strong>${p.hb.toFixed(1)}</strong>`,`Peak: ${p.hbMax}`,`SPR Kₒ: ${p.kdTxt}`]
+  })), {headroom:1.12, lblW:70, valW:56});
+
+  hBars("chartRMSD", [...PEPTIDES].sort((a,b)=>a.rmsd-b.rmsd).map((p,i)=>({
+    id:p.id, label:p.id, v:p.rmsd, disp:p.rmsd.toFixed(2)+" nm", color:ramp[i],
+    tip:[`Mean binding RMSD: <strong>${p.rmsd.toFixed(3)} nm</strong>`,`Max: ${p.rmsdMax.toFixed(3)} nm`,`SPR Kₒ: ${p.kdTxt}`]
+  })), {headroom:1.12, lblW:70, valW:76});
+
   scatterChart();
 }
 

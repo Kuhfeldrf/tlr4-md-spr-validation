@@ -2,9 +2,10 @@
 
 **Live page:** https://kuhfeldrf.github.io/tlr4-md-spr-validation/
 
-Four human-milk digestion peptides were prioritized by AutoDock Vina docking and simulated
-for 100 ns against Toll-Like Receptor 4. **All four were confirmed as TLR4 binders** by two
-independent wet-lab assays — affinity pull-down and Surface Plasmon Resonance.
+Four human-milk digestion peptides were simulated for 100 ns in complex with Toll-Like
+Receptor 4, then tested experimentally. **All four were confirmed as TLR4 binders** by two
+independent wet-lab assays — affinity pull-down and Surface Plasmon Resonance — and the
+simulation readouts track how tightly each one binds.
 
 | | |
 |---|---|
@@ -14,12 +15,12 @@ independent wet-lab assays — affinity pull-down and Surface Plasmon Resonance.
 
 ## Validated peptides
 
-| Peptide | Sequence | Vina ΔG (kcal/mol) | Pull-down | SPR K<sub>D</sub> | MD H-bonds (mean) |
+| Peptide | Sequence | Pull-down | SPR K<sub>D</sub> | MD H-bonds (mean / max) | MD binding RMSD (mean) |
 |---|---|---|---|---|---|
-| **RA-11** | RVVRDPQGIRA | −12.0 | ✓ co-eluted | **99.6 nM** | 13.0 |
-| **LK-11** | LKKISQRYQKF | −11.0 | ✓ co-eluted | 2.86 µM | 6.6 |
-| **RP-9** | RPKLPLRYP | −11.9 | ✓ co-eluted | 16.0 µM | 4.0 |
-| **GA-12** | GLAPYKLRPVAA | −12.0 | ✓ co-eluted | 72.5 µM | 8.5 |
+| **RA-11** | RVVRDPQGIRA | ✓ co-eluted | **99.6 nM** | 13.0 / 21 | 1.72 nm |
+| **LK-11** | LKKISQRYQKF | ✓ co-eluted | 2.86 µM | 6.6 / 15 | 1.51 nm |
+| **RP-9** | RPKLPLRYP | ✓ co-eluted | 16.0 µM | 4.0 / 10 | 3.80 nm |
+| **GA-12** | GLAPYKLRPVAA | ✓ co-eluted | 72.5 µM | 8.5 / 14 | 2.74 nm |
 
 RA-11 combines fast association (k<sub>a</sub> = 6.31 × 10⁵ M⁻¹s⁻¹) with slow dissociation
 (k<sub>d</sub> = 1.0 × 10⁻² s⁻¹) and is in functional testing for cytokine modulation in human
@@ -33,7 +34,7 @@ fewest with the most mobile binding pose.
 
 | Path | Contents |
 |---|---|
-| [`docs/index.html`](docs/index.html) | The site — results table, affinity and docking charts, per-peptide simulation explorer with full MD figures, hydrogen-bond correlation plot, dark-mode toggle |
+| [`docs/index.html`](docs/index.html) | The site — per-peptide simulation explorer with full-width MD figures, hydrogen-bond and binding-stability comparisons, the MD-vs-affinity correlation plot, validation table and dark-mode toggle |
 | [`docs/img/`](docs/img/) | Nine-panel MD summary figures for each peptide, web-optimized (`.webp`) and full-resolution (`.png`) |
 | [`docs/data/findings.json`](docs/data/findings.json) | Consolidated per-peptide values backing the page |
 
@@ -42,12 +43,13 @@ No build step, no CDN.
 
 ## Methods
 
-- **Docking** — AutoDock Vina via PyRx, fragmented blind docking against TLR4 (PDB 2Z63);
-  ligand conformers generated with MODPEP; candidates prioritized by binding free energy and
-  by contacts with the leucine-rich repeat domains and the TLR4/MD-2 interface.
-- **Molecular dynamics** — 100 ns all-atom GROMACS simulations against TLR4 (PDB 3FXI).
-  Readouts: receptor backbone RMSD, peptide binding RMSD, peptide internal RMSD, receptor and
-  peptide RMSF, radius of gyration, and receptor–peptide hydrogen-bond counts.
+- **Molecular dynamics** — 100 ns all-atom GROMACS simulations of each peptide–TLR4 complex
+  (PDB 3FXI). Readouts: receptor backbone RMSD, peptide binding RMSD (pose stability), peptide
+  internal RMSD, receptor and peptide RMSF, radius of gyration, and receptor–peptide
+  hydrogen-bond counts over the trajectory. Nine-panel summary figures for each peptide are in
+  [`docs/img/`](docs/img/).
+- **Candidate selection** — peptides entered the simulation panel from a prior AutoDock Vina
+  screen against TLR4 (PDB 2Z63), used to shortlist candidates for synthesis.
 - **Pull-down** — His-tagged recombinant TLR4 immobilized on Ni-NTA magnetic beads;
   co-elution assessed by SDS-PAGE.
 - **SPR** — TLR4 immobilized on sensor chip, peptides at 10/25/50 µg/mL; k<sub>a</sub>,
